@@ -27,7 +27,7 @@ The home page is a client-side prototype using sample data. Add, purchase, filte
 | --- | --- | --- |
 | `users` | Signed-in family member | `id`, `email`, `name`, `image` |
 | `wishlists` | One private list owned by a user | `id`, `owner_id`, `name` |
-| `categories` | Owner-created grouping | `id`, `wishlist_id`, `name`, `color` |
+| `categories` | Owner-created grouping | `id`, `wishlist_id`, `name`, `color` from the fixed violet/sky/rose/amber/emerald palette |
 | `wishes` | Saved desired product | `id`, `wishlist_id`, `title`, `description`, `price_amount`, `currency`, `product_url`, `status` |
 | `wish_categories` | Multiple categories per wish | `wish_id`, `category_id` |
 | `wish_photos` | Ordered photo gallery | `id`, `wish_id`, `url`, `position` |
@@ -35,6 +35,8 @@ The home page is a client-side prototype using sample data. Add, purchase, filte
 | `wishlist_members` | Explicit, view-only sharing | `wishlist_id`, `user_id`, `role` |
 
 Money is stored as an integer in the smallest currency unit (for example, `24900` for €249.00), paired with an ISO currency code such as `EUR`. This avoids decimal rounding errors.
+
+`created_at` is set by PostgreSQL. Application update actions must explicitly refresh `updated_at`; this keeps the rule visible in the code rather than relying on a hidden database trigger.
 
 ## Permission rules
 
@@ -44,6 +46,8 @@ Money is stored as an integer in the smallest currency unit (for example, `24900
 - A comment author can edit or delete only their own comment; the wishlist owner can moderate comments on their list.
 - Deleting a category removes its links to wishes but never deletes a wish.
 - Deleting a wish is a separate, deliberate action on the detail page. We will confirm it in the UI.
+- Purchased and archived wishes remain in the normal list with a ghost treatment. They are never silently hidden.
+- Sharing starts by showing other registered users from the database, then adding them as view-only members of a wishlist.
 
 ## Image handling
 
