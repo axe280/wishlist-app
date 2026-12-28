@@ -1,0 +1,1 @@
+ALTER TABLE "wishes" ADD COLUMN "image_url" text;

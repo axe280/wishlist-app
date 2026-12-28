@@ -8,7 +8,6 @@ import { NavItem } from "@/components/ui/nav-item";
 import { MobileNav } from "@/components/ui/mobile-nav";
 import { TextField } from "@/components/ui/text-field";
 
-
 import {
   addWish,
   deleteWish,

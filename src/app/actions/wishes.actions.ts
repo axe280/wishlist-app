@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { Category } from "@/types";
+import { del } from "@vercel/blob";
 
 export type WishListItem = {
   id: string;
@@ -26,6 +27,15 @@ export async function addWish(data: {
   image: string;
   status?: "active" | "purchased" | "archived";
 }) {
+  // Validate image URL format only if provided (image_url is nullable)
+  if (data.image) {
+    try {
+      new URL(data.image);
+    } catch {
+      throw new Error("Invalid image URL provided");
+    }
+  }
+
   const wishId = crypto.randomUUID();
 
   await db.insert(schema.wishes).values({
@@ -42,6 +52,7 @@ export async function addWish(data: {
       data.price?.includes("£")
         ? data.price.replace(/[^A-Z]/g, "").toUpperCase() || "EUR"
         : "EUR",
+    imageUrl: data.image,
     productUrl: data.image,
     status: data.status || "active",
   });
@@ -51,6 +62,39 @@ export async function addWish(data: {
 }
 
 export async function deleteWish(wishId: string) {
+  // First, get the wish to find its image URL before deleting the wish
+  const wish = await db.query.wishes.findFirst({
+    where: (wishes, { eq }) => eq(wishes.id, wishId),
+  });
+
+  // Delete the image from Vercel Blob if it exists (best-effort)
+  // We do this after confirming the wish deletion can proceed,
+  // but since db.delete runs first, we do our best with the URL we have
+  if (wish?.imageUrl) {
+    try {
+      // Extract the path from the URL
+      // Vercel Blob URL format: https://<name>.vercel-storage.com/<path>
+      // Our filenames are: <userId>/<timestamp>-<originalName>
+      const url = new URL(wish.imageUrl, "https://");
+      const pathName = url.pathname; // e.g., "/userId/timestamp-filename.jpg"
+      const blobPath = pathName.startsWith("/") ? pathName.slice(1) : pathName;
+
+      // Best-effort deletion - try to delete the blob
+      // If the path doesn't match our format, the delete will fail gracefully
+      try {
+        await del(blobPath, {
+          token: process.env.BLOB_READ_WRITE_TOKEN!,
+        });
+      } catch (deleteError) {
+        // Best-effort: log but don't block wish deletion
+        console.error("Failed to delete blob image:", deleteError);
+      }
+    } catch (error) {
+      // Best-effort: don't block wish deletion if blob operations fail
+      console.error("Error during image blob deletion:", error);
+    }
+  }
+
   await db.delete(schema.wishes).where(eq(schema.wishes.id, wishId));
 
   revalidatePath("/wishes");
@@ -68,6 +112,15 @@ export async function editWish(
     status: "active" | "purchased" | "archived";
   },
 ) {
+  // Validate image URL format only if provided (image_url is nullable)
+  if (data.image) {
+    try {
+      new URL(data.image);
+    } catch {
+      throw new Error("Invalid image URL provided");
+    }
+  }
+
   const priceAmount = data.price
     ? parseInt(data.price.replace(/[^0-9]/g, "")) || 0
     : 0;
@@ -84,6 +137,7 @@ export async function editWish(
         data.price?.includes("£")
           ? data.price.replace(/[^A-Z]/g, "").toUpperCase() || "EUR"
           : "EUR",
+      imageUrl: data.image,
       productUrl: data.image,
       status: data.status,
       updatedAt: new Date(),
@@ -134,7 +188,7 @@ export async function getWishes(): Promise<WishListItem[]> {
           .replace(/^€?/, "") || "0"
       : "0",
     categories: [],
-    image: wish.productUrl,
+    image: wish.imageUrl,
     purchased: wish.status === "purchased",
     status: wish.status,
   })) as WishListItem[];

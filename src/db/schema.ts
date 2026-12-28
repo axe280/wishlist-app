@@ -51,6 +51,7 @@ export const wishes = pgTable("wishes", {
   priceAmount: integer("price_amount"),
   currency: varchar("currency", { length: 3 }).notNull().default("EUR"),
   productUrl: text("product_url"),
+  imageUrl: text("image_url"),
   status: wishStatus("status").notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
