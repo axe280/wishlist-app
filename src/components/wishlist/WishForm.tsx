@@ -6,41 +6,43 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 interface WishFormProps {
-  form: {
-    title: string;
-    description: string;
-    price: string;
-    categories: Category[];
-    image: string;
-  };
-  onChange: (form: {
+  onToggle: (form: boolean) => void;
+  onClose: () => void;
+  onSubmit: (data: {
     title: string;
     description: string;
     price: string;
     categories: Category[];
     image: string;
   }) => void;
-  onUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  onToggleCategory: (category: Category) => void;
-  onClose: () => void;
-  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  onImageUpload?: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 export function WishForm({
-  form,
-  onChange,
-  onUpload,
-  onToggleCategory,
+  onToggle,
   onClose,
   onSubmit,
+  onImageUpload,
 }: WishFormProps) {
   const categories: Category[] = ["Me", "Children", "Wife"];
+  const [form, setForm] = React.useState({
+    title: "",
+    description: "",
+    price: "",
+    categories: [] as Category[],
+    image: "",
+  });
+  const [imageUrl, setImageUrl] = React.useState("");
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-stone-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-5">
       <form
         className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t bg-white p-6 shadow-2xl dark:bg-[#211f1c] sm:rounded sm:p-8"
-        onSubmit={onSubmit}
+        onSubmit={async (event: React.FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          await onSubmit(form);
+          onClose();
+        }}
       >
         <div className="flex items-start justify-between gap-5">
           <div>
@@ -61,7 +63,7 @@ export function WishForm({
             <label className="block text-sm font-medium">Title</label>
             <Input
               value={form.title}
-              onChange={(e) => onChange({ ...form, title: e.target.value })} 
+              onChange={(e) => setForm({ ...form, title: e.target.value })} 
               placeholder="What would you like?"
               required
             />
@@ -71,7 +73,7 @@ export function WishForm({
               <label className="block text-sm font-medium">Price</label>
               <Input
                 value={form.price}
-                onChange={(e) => onChange({ ...form, price: e.target.value })} 
+                onChange={(e) => setForm({ ...form, price: e.target.value })} 
                 placeholder="$0"
               />
             </div>
@@ -81,19 +83,19 @@ export function WishForm({
                 className="mt-2 block w-full text-sm text-stone-500 file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-stone-700 hover:file:bg-stone-200 dark:file:bg-stone-800 dark:file:text-stone-200"
                 type="file"
                 accept="image/*"
-                onChange={onUpload}
+                onChange={onImageUpload}
               />
             </label>
           </div>
-          {form.image && (
-            <div className="h-28 rounded bg-cover bg-center" style={{ backgroundImage: `url(${form.image})` }} />
+          {imageUrl && (
+            <div className="h-28 rounded bg-cover bg-center" style={{ backgroundImage: `url(${imageUrl})` }} />
           )}
           <label className="block text-sm font-medium">
             Description
             <textarea
               className="mt-2 min-h-24 w-full resize-y rounded border border-stone-200 bg-white px-3 py-2.5 text-base outline-none focus:border-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:focus:border-amber-100"
               value={form.description}
-              onChange={(e) => onChange({ ...form, description: e.target.value })}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="A few helpful details…"
             />
           </label>
@@ -109,10 +111,9 @@ export function WishForm({
                     key={category}
                     className={isSelected
                       ? "rounded border px-3 py-1.5 text-sm transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
-                      : "rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"
-                    }
+                      : "rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"}
                     type="button"
-                    onClick={() => onToggleCategory(category as Category)}
+                    onClick={() => setForm((current) => ({ ...current, categories: current.categories.includes(category) ? current.categories.filter((value) => value !== category) : [...current.categories, category] }))}
                   >
                     {category}
                   </button>

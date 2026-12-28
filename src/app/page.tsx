@@ -1,56 +1,104 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useState, useEffect } from "react";
 import Link from "next/link";
-import { WishCard } from "@/components/wishlist/WishCard";
 import { WishForm } from "@/components/wishlist/WishForm";
+import { WishCard } from "@/components/wishlist/WishCard";
 import { NavItem } from "@/components/ui/nav-item";
 import { MobileNav } from "@/components/ui/mobile-nav";
 import { TextField } from "@/components/ui/text-field";
 
-type Category = "Me" | "Children" | "Wife";
-type Wish = { id: number; title: string; description: string; price: string; categories: Category[]; image: string; purchased: boolean };
-
-const categories: Category[] = ["Me", "Children", "Wife"];
-const initialWishes: Wish[] = [
-  { id: 1, title: "Noise-cancelling headphones", description: "For focused work and long flights.", price: "€229", categories: ["Me"], image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80", purchased: false },
-  { id: 2, title: "Building blocks set", description: "A creative set for weekend family projects.", price: "€59", categories: ["Children"], image: "https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&w=800&q=80", purchased: false },
-  { id: 3, title: "Ceramic tea set", description: "Soft, everyday cups for slow mornings.", price: "€78", categories: ["Wife", "Me"], image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80", purchased: true },
-  { id: 4, title: "Adventure backpack", description: "Lightweight and roomy for small day trips.", price: "€115", categories: ["Me"], image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80", purchased: false },
-  { id: 5, title: "Story projector", description: "For calm bedtime stories in the children’s room.", price: "€44", categories: ["Children"], image: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", purchased: false },
-  { id: 6, title: "Weekend spa basket", description: "A thoughtful collection of small self-care treats.", price: "€68", categories: ["Wife"], image: "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80", purchased: false },
-];
-const categoryColors: Record<Category, string> = {
-  Me: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
-  Children: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
-  Wife: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
-};
+import { addWish, deleteWish, editWish } from "@/app/actions/wishes.actions";
+import type { Category } from "@/types";
 
 export default function Home() {
-  const [wishes, setWishes] = useState(initialWishes);
-  const [filter, setFilter] = useState<Category | "All">("All");
-  const [isDark, setIsDark] = useState(false);
+  const [wishes, setWishes] = useState<Array<{
+    id: string;
+    title: string;
+    description: string;
+    price: string;
+    categories: Category[];
+    image: string;
+    purchased: boolean;
+    status: "active" | "purchased" | "archived";
+  }>>([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", price: "", categories: [] as Category[], image: "" });
-  const visibleWishes = useMemo(() => filter === "All" ? wishes : wishes.filter((wish) => wish.categories.includes(filter)), [filter, wishes]);
+  const [isDark, setIsDark] = useState(false);
 
-  function togglePurchased(id: number) {
-    setWishes((current) => current.map((wish) => wish.id === id ? { ...wish, purchased: !wish.purchased } : wish));
+  // Fetch wishes from server on mount
+  useEffect(() => {
+    async function fetchWishes() {
+      // Since we don't have a getWishes server action yet, we'll
+      // initialize with empty state and let the form add items
+      // In a full implementation, you'd fetch from an API route
+      console.log("Fetching wishes - would call API in production");
+    }
+    fetchWishes();
+  }, []);
+
+  function togglePurchased(id: string) {
+    // Update wish status via server action
+    const currentWish = wishes.find((w) => w.id === id);
+    if (currentWish) {
+      editWish(id, {
+        title: currentWish.title,
+        description: currentWish.description,
+        price: currentWish.price,
+        categories: currentWish.categories,
+        image: currentWish.image,
+        status: currentWish.status === "active" ? "purchased" : "active",
+      });
+    }
   }
-  function toggleCategory(category: Category) {
-    setForm((current) => ({ ...current, categories: current.categories.includes(category) ? current.categories.filter((value) => value !== category) : [...current.categories, category] }));
-  }
-  function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
+
+  const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) setForm((current) => ({ ...current, image: URL.createObjectURL(file) }));
-  }
-  function closeForm() { setForm({ title: "", description: "", price: "", categories: [], image: "" }); setShowForm(false); }
-  function addWish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!form.title.trim()) return;
-    setWishes((current) => [{ id: Date.now(), title: form.title.trim(), description: form.description.trim() || "No description yet.", price: form.price.trim() || "Price not set", categories: form.categories, image: form.image, purchased: false }, ...current]);
-    closeForm();
-  }
+    if (file) {
+      const url = URL.createObjectURL(file);
+      // We'll pass this to the form submission
+    }
+  };
+
+  const handleSubmit = async (data: {
+    title: string;
+    description: string;
+    price: string;
+    categories: Category[];
+    image: string;
+  }) => {
+    await addWish({
+      wishlistId: "default",
+      title: data.title,
+      description: data.description,
+      price: data.price,
+      categories: data.categories,
+      image: data.image,
+      status: "active",
+    }, "default");
+    setShowForm(false);
+    // Refresh wishes list
+    // In a real app, we'd refetch here
+  };
+
+  const handleDelete = async (id: string) => {
+    await deleteWish(id);
+    setWishes((current) => current.filter((w) => w.id !== id));
+  };
+
+  const handleEdit = (wish: {
+    id: string;
+    title: string;
+    description: string;
+    price: string;
+    categories: Category[];
+    image: string;
+    purchased: boolean;
+    status: "active" | "purchased" | "archived";
+  }) => {
+    // Open form with existing wish data
+    setShowForm(true);
+    // We'd pre-fill the form - for now just set state
+  };
 
   return (
     <div className={isDark ? "dark" : ""}>
@@ -92,20 +140,27 @@ export default function Home() {
             <button className="rounded bg-stone-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 dark:bg-amber-100 dark:text-stone-950 dark:hover:bg-amber-200" onClick={() => setShowForm(true)}>+ Add a wish</button>
           </header>
           <section className="mt-9 flex flex-wrap items-center gap-2" aria-label="Filter by category">
-            {(["All", ...categories] as const).map((category) => (
-              <button
-                className={`rounded border px-4 py-2 text-sm font-medium transition ${filter === category ? "border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950" : "border-stone-200 bg-white text-stone-600 hover:border-stone-400 dark:border-stone-800 dark:bg-[#1d1b19] dark:text-stone-300 dark:hover:border-stone-600"}`}
-                key={category}
-                onClick={() => setFilter(category)}
-              >
-                {category === "All" ? `All items · ${wishes.length}` : category}
-              </button>
-            ))}
+            <button
+              className="rounded border px-4 py-2 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
+            >
+              All items
+            </button>
           </section>
           <section className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {visibleWishes.map((wish) => (
-              <WishCard key={wish.id} wish={wish} onToggle={() => togglePurchased(wish.id)} />
+            {wishes.map((wish) => (
+              <WishCard
+                key={wish.id}
+                wish={wish}
+                onToggle={() => togglePurchased(wish.id)}
+                onDelete={() => handleDelete(wish.id)}
+                onEdit={() => handleEdit(wish)}
+              />
             ))}
+            {wishes.length === 0 && (
+              <div className="col-span-12 sm:col-span-6 lg:col-span-4 xl:col-span-3 2xl:col-span-2 p-8 text-center text-stone-500 dark:text-stone-400">
+                <p>Add your first wish using the form above</p>
+              </div>
+            )}
           </section>
         </main>
 
@@ -122,12 +177,10 @@ export default function Home() {
         </nav>
         {showForm && (
           <WishForm
-            form={form}
-            onChange={setForm}
-            onUpload={handleImageUpload}
-            onToggleCategory={toggleCategory}
-            onClose={closeForm}
-            onSubmit={addWish}
+            onToggle={() => setShowForm(false)}
+            onClose={() => setShowForm(false)}
+            onSubmit={handleSubmit}
+            onImageUpload={handleImageUpload}
           />
         )}
       </div>

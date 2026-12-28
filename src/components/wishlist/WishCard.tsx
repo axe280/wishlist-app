@@ -1,22 +1,44 @@
 "use client";
 
 import * as React from "react";
-import type { Category } from "@/types";
+import { Category } from "@/types";
 
 interface WishCardProps {
   wish: {
-    id: number;
+    id: string;
     title: string;
     description: string;
     price: string;
     categories: Category[];
     image: string;
     purchased: boolean;
+    status: "active" | "purchased" | "archived";
   };
   onToggle: () => void;
+  onDelete: () => void;
+  onEdit: (wish: {
+    id: string;
+    title: string;
+    description: string;
+    price: string;
+    categories: Category[];
+    image: string;
+    purchased: boolean;
+    status: "active" | "purchased" | "archived";
+  }) => void;
 }
 
-export function WishCard({ wish, onToggle }: WishCardProps) {
+export function WishCard({ wish, onToggle, onDelete, onEdit }: WishCardProps) {
+  const handleDelete = async () => {
+    if (window.confirm("Are you sure you want to delete this wish?")) {
+      await onDelete();
+    }
+  };
+
+  const handleEdit = () => {
+    onEdit(wish);
+  };
+
   return (
     <article
       className={`group overflow-hidden rounded border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-[#1d1b19] ${wish.purchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
@@ -41,6 +63,13 @@ export function WishCard({ wish, onToggle }: WishCardProps) {
           onClick={onToggle}
         >
           ✓
+        </button>
+        <button
+          className="absolute right-3 bottom-3 rounded bg-red-100 px-2 py-1 text-xs text-red-800 dark:bg-red-900 dark:text-red-200 hover:bg-red-200 dark:hover:text-red-900 transition"
+          onClick={handleDelete}
+          title="Delete wish"
+        >
+          ✕
         </button>
       </div>
       <div className="p-4">
@@ -78,6 +107,13 @@ export function WishCard({ wish, onToggle }: WishCardProps) {
             <span className="rounded bg-stone-100 px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">Uncategorized</span>
           )}
         </div>
+        <button
+          className="mt-3 w-full rounded bg-amber-100 px-3 py-2 text-sm text-amber-800 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100 transition"
+          onClick={handleEdit}
+          title="Edit wish"
+        >
+          Edit
+        </button>
       </div>
     </article>
   );
