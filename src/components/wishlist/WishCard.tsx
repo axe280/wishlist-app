@@ -1,0 +1,84 @@
+"use client";
+
+import * as React from "react";
+import type { Category } from "@/types";
+
+interface WishCardProps {
+  wish: {
+    id: number;
+    title: string;
+    description: string;
+    price: string;
+    categories: Category[];
+    image: string;
+    purchased: boolean;
+  };
+  onToggle: () => void;
+}
+
+export function WishCard({ wish, onToggle }: WishCardProps) {
+  return (
+    <article
+      className={`group overflow-hidden rounded border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-[#1d1b19] ${wish.purchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-stone-200 dark:bg-stone-800">
+        {wish.image ? (
+          <div
+            aria-label={wish.title}
+            className={`size-full bg-cover bg-center transition duration-500 group-hover:scale-[1.03] ${wish.purchased ? "opacity-45 grayscale" : ""}`}
+            role="img"
+            style={{ backgroundImage: `url(${wish.image})` }}
+          />
+        ) : (
+          <div className="grid size-full place-items-center text-4xl text-stone-400">⌑</div>
+        )}
+        {wish.purchased && (
+          <span className="absolute left-3 top-3 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">Purchased</span>
+        )}
+        <button
+          aria-label={wish.purchased ? `Mark ${wish.title} as not purchased` : `Mark ${wish.title} as purchased`}
+          className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${wish.purchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
+          onClick={onToggle}
+        >
+          ✓
+        </button>
+      </div>
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h2
+            className={`font-semibold tracking-tight ${wish.purchased ? "text-stone-500 line-through dark:text-stone-400" : ""}`}
+          >
+            <a
+              className="hover:underline"
+              href={`/wishes/${wish.id}`}
+            >
+              {wish.title}
+            </a>
+          </h2>
+          <span className="shrink-0 text-sm font-semibold">{wish.price}</span>
+        </div>
+        <p className="mt-2 line-clamp-2 text-sm leading-5 text-stone-500 dark:text-stone-400">
+          {wish.description}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {wish.categories.length ? (
+            wish.categories.map((category) => (
+              <span
+                className={`rounded px-2.5 py-1 text-xs font-medium ${{
+                  Me: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
+                  Children: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
+                  Wife: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
+                }[category]}`}
+                key={category}
+              >
+                {category}
+              </span>
+            ))
+          ) : (
+            <span className="rounded bg-stone-100 px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">Uncategorized</span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
