@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Category } from "@/types";
+import { editWish, deleteWish } from "@/app/actions/wishes.actions";
 
 interface WishCardProps {
   wish: {
@@ -14,53 +15,63 @@ interface WishCardProps {
     purchased: boolean;
     status: "active" | "purchased" | "archived";
   };
-  onToggle: () => void;
-  onDelete: () => void;
-  onEdit: (wish: {
-    id: string;
-    title: string;
-    description: string;
-    price: string;
-    categories: Category[];
-    image: string;
-    purchased: boolean;
-    status: "active" | "purchased" | "archived";
-  }) => void;
 }
 
-export function WishCard({ wish, onToggle, onDelete, onEdit }: WishCardProps) {
+export function WishCard({ wish }: WishCardProps) {
+  const [isPurchased, setIsPurchased] = React.useState(wish.purchased);
+
+  const togglePurchased = async () => {
+    setIsPurchased(!isPurchased);
+    await editWish(wish.id, {
+      title: wish.title,
+      description: wish.description,
+      price: wish.price,
+      categories: wish.categories,
+      image: wish.image,
+      status: isPurchased ? "active" : "purchased",
+    });
+  };
+
   const handleDelete = async () => {
     if (window.confirm("Are you sure you want to delete this wish?")) {
-      await onDelete();
+      await deleteWish(wish.id);
     }
   };
 
   const handleEdit = () => {
-    onEdit(wish);
+    window.location.href = `/wishes/edit/${wish.id}`;
   };
 
   return (
     <article
-      className={`group overflow-hidden rounded border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-[#1d1b19] ${wish.purchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
+      className={`group overflow-hidden rounded border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-200 dark:bg-stone-800">
         {wish.image ? (
           <div
             aria-label={wish.title}
-            className={`size-full bg-cover bg-center transition duration-500 group-hover:scale-[1.03] ${wish.purchased ? "opacity-45 grayscale" : ""}`}
+            className={`size-full bg-cover bg-center transition duration-500 group-hover:scale-[1.03] ${isPurchased ? "opacity-45 grayscale" : ""}`}
             role="img"
             style={{ backgroundImage: `url(${wish.image})` }}
           />
         ) : (
-          <div className="grid size-full place-items-center text-4xl text-stone-400">⌑</div>
+          <div className="grid size-full place-items-center text-4xl text-stone-400">
+            ⌑
+          </div>
         )}
-        {wish.purchased && (
-          <span className="absolute left-3 top-3 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">Purchased</span>
+        {isPurchased && (
+          <span className="absolute left-3 top-3 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
+            Purchased
+          </span>
         )}
         <button
-          aria-label={wish.purchased ? `Mark ${wish.title} as not purchased` : `Mark ${wish.title} as purchased`}
-          className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${wish.purchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
-          onClick={onToggle}
+          aria-label={
+            isPurchased
+              ? `Mark ${wish.title} as not purchased`
+              : `Mark ${wish.title} as purchased`
+          }
+          className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${isPurchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
+          onClick={togglePurchased}
         >
           ✓
         </button>
@@ -75,12 +86,9 @@ export function WishCard({ wish, onToggle, onDelete, onEdit }: WishCardProps) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <h2
-            className={`font-semibold tracking-tight ${wish.purchased ? "text-stone-500 line-through dark:text-stone-400" : ""}`}
+            className={`font-semibold tracking-tight ${isPurchased ? "text-stone-500 line-through dark:text-stone-400" : ""}`}
           >
-            <a
-              className="hover:underline"
-              href={`/wishes/${wish.id}`}
-            >
+            <a className="hover:underline" href={`/wishes/${wish.id}`}>
               {wish.title}
             </a>
           </h2>
@@ -93,18 +101,23 @@ export function WishCard({ wish, onToggle, onDelete, onEdit }: WishCardProps) {
           {wish.categories.length ? (
             wish.categories.map((category) => (
               <span
-                className={`rounded px-2.5 py-1 text-xs font-medium ${{
-                  Me: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
-                  Children: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
-                  Wife: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
-                }[category]}`}
+                className={`rounded px-2.5 py-1 text-xs font-medium ${
+                  {
+                    Me: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
+                    Children:
+                      "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
+                    Wife: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
+                  }[category]
+                }`}
                 key={category}
               >
                 {category}
               </span>
             ))
           ) : (
-            <span className="rounded bg-stone-100 px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">Uncategorized</span>
+            <span className="rounded bg-stone-100 px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+              Uncategorized
+            </span>
           )}
         </div>
         <button

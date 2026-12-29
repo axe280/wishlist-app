@@ -194,24 +194,71 @@ export async function getWishes(): Promise<WishListItem[]> {
   })) as WishListItem[];
 }
 
-export async function getOrCreateDefaultUser() {
-  const email = "default@example.com";
+export async function getWishById(id: string): Promise<WishListItem | null> {
+  const wishlistId = await getOrCreateDefaultWishlist();
 
-  const existing = await db.query.users.findFirst({
-    where: (users, { eq }) => eq(users.email, email),
+  const wish = await db.query.wishes.findFirst({
+    where: (wishes, { eq, and }) =>
+      and(eq(wishes.id, id), eq(wishes.wishlistId, wishlistId)),
   });
 
-  if (existing) return existing.id;
+  if (!wish) return null;
+
+  return {
+    id: wish.id,
+    title: wish.title,
+    description: wish.description,
+    price: wish.currency
+      ? `${wish.currency === "EUR" ? "€" : wish.currency}${
+          wish.priceAmount ?? 0
+        }`
+          .replace(/\b0+$/, "")
+          .replace(/^€?/, "") || "0"
+      : "0",
+    categories: [],
+    image: wish.imageUrl,
+    purchased: wish.status === "purchased",
+    status: wish.status,
+  } as WishListItem;
+}
+
+export async function getOrCreateDefaultUser() {
+  const defaultEmail = "default@example.com";
+
+  const existingUser = await db.query.users.findFirst({
+    where: (users, { eq }) => eq(users.email, defaultEmail),
+  });
+
+  if (existingUser) {
+    return existingUser.id;
+  }
 
   const [user] = await db
     .insert(schema.users)
     .values({
-      email,
+      email: defaultEmail,
       name: "Default User",
+      image: null,
+    })
+    .onConflictDoNothing({
+      target: schema.users.email,
     })
     .returning();
 
-  return user.id;
+  // Handle simultaneous requests creating the same user
+  if (user) {
+    return user.id;
+  }
+
+  const createdUser = await db.query.users.findFirst({
+    where: (users, { eq }) => eq(users.email, defaultEmail),
+  });
+
+  if (!createdUser) {
+    throw new Error("Could not create or retrieve default user");
+  }
+
+  return createdUser.id;
 }
 
 export async function getOrCreateDefaultWishlist() {
@@ -221,7 +268,9 @@ export async function getOrCreateDefaultWishlist() {
     where: (wishlists, { eq }) => eq(wishlists.ownerId, userId),
   });
 
-  if (existing) return existing.id;
+  if (existing) {
+    return existing.id;
+  }
 
   const [wishlist] = await db
     .insert(schema.wishlists)
@@ -229,7 +278,22 @@ export async function getOrCreateDefaultWishlist() {
       ownerId: userId,
       name: "My Wishlist",
     })
+    .onConflictDoNothing({
+      target: schema.wishlists.ownerId,
+    })
     .returning();
 
-  return wishlist.id;
+  if (wishlist) {
+    return wishlist.id;
+  }
+
+  const createdWishlist = await db.query.wishlists.findFirst({
+    where: (wishlists, { eq }) => eq(wishlists.ownerId, userId),
+  });
+
+  if (!createdWishlist) {
+    throw new Error("Could not create or retrieve default wishlist");
+  }
+
+  return createdWishlist.id;
 }

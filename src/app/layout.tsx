@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: "A shared family wishlist for ideas worth keeping.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"

@@ -4,29 +4,15 @@ import * as React from "react";
 import { Category } from "@/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { addWish } from "@/app/actions/wishes.actions";
 import { deleteUploadedImage } from "@/app/actions/image.actions";
+import { useRouter } from "next/navigation";
 
-interface WishFormProps {
-  onToggle: (form: boolean) => void;
-  onClose: () => void;
-  onSubmit: (data: {
-    title: string;
-    description: string;
-    price: string;
-    categories: Category[];
-    image: string;
-  }) => void;
-  onImageUpload?: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}
+export function WishForm() {
+  const router = useRouter();
 
-export function WishForm({
-  onToggle,
-  onClose,
-  onSubmit,
-  onImageUpload,
-}: WishFormProps) {
-  const categories: Category[] = ["Me", "Children", "Wife"];
   const [form, setForm] = React.useState({
+    wishlistId: "default",
     title: "",
     description: "",
     price: "",
@@ -36,15 +22,21 @@ export function WishForm({
   const [imageUrl, setImageUrl] = React.useState("");
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [selectedCategories, setSelectedCategories] = React.useState<
+    Category[]
+  >([]);
 
-  const handleClose = async () => {
+  const categories: Category[] = ["Me", "Children", "Wife"];
+
+  const cancelHandler = async () => {
     // Clean up uploaded image only if form was NOT submitted (i.e., user cancelled)
     if (imageUrl && !isUploading) {
       await deleteUploadedImage(imageUrl).catch(() => {
         // Best-effort: don't block form closure if cleanup fails
       });
     }
-    onClose();
+
+    router.back();
   };
 
   const handleImageChange = async (
@@ -97,14 +89,54 @@ export function WishForm({
       return;
     }
 
-    const updatedForm = { ...form, image: imageUrl };
-    setForm(updatedForm);
-    await onSubmit(updatedForm);
-    onClose();
+    const updatedForm = {
+      ...form,
+      image: imageUrl,
+      categories: selectedCategories,
+    };
+
+    setForm({
+      wishlistId: "default",
+      title: "",
+      description: "",
+      price: "",
+      categories: [] as Category[],
+      image: "",
+    });
+    setImageUrl("");
+    setSelectedCategories([]);
+
+    setIsUploading(true);
+
+    try {
+      await addWish({
+        wishlistId: updatedForm.wishlistId,
+        title: updatedForm.title,
+        description: updatedForm.description,
+        price: updatedForm.price,
+        categories: updatedForm.categories,
+        image: updatedForm.image,
+        status: "active",
+      });
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : "Failed to add wish",
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleCategoryToggle = (category: Category) => {
+    setSelectedCategories((current) =>
+      current.includes(category)
+        ? current.filter((value) => value !== category)
+        : [...current, category],
+    );
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-stone-950/40 p-0 backdrop-blur-sm sm:items-center sm:p-5">
+    <div className="flex items-end justify-center p-0 sm:items-center sm:p-5">
       <form
         className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t bg-white p-6 shadow-2xl dark:bg-[#211f1c] sm:rounded sm:p-8"
         onSubmit={async (event: React.FormEvent<HTMLFormElement>) => {
@@ -121,14 +153,6 @@ export function WishForm({
               Add a wish
             </h2>
           </div>
-          <button
-            type="button"
-            className="grid size-9 place-items-center rounded text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
-            onClick={handleClose}
-            aria-label="Close form"
-          >
-            ×
-          </button>
         </div>
         <div className="mt-7 space-y-5">
           <div className="mb-3">
@@ -159,85 +183,67 @@ export function WishForm({
               />
             </label>
           </div>
-          {isUploading && (
-            <div className="h-28 rounded bg-stone-100 flex items-center justify-center text-stone-500 dark:bg-stone-800 dark:text-stone-300">
-              Uploading...
-            </div>
-          )}
-          {uploadError && (
-            <div className="mt-2 h-28 rounded bg-red-100 p-4 text-red-700 text-sm">
-              {uploadError}
-            </div>
-          )}
-          {imageUrl && !isUploading && (
-            <div
-              className="h-28 rounded bg-cover bg-center"
-              style={{ backgroundImage: `url(${imageUrl})` }}
-            />
-          )}
-          <label className="block text-sm font-medium">
-            Description
-            <textarea
-              className="mt-2 min-h-24 w-full resize-y rounded border border-stone-200 bg-white px-3 py-2.5 text-base outline-none focus:border-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:focus:border-amber-100"
-              value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
-              placeholder="A few helpful details…"
-            />
-          </label>
-          <fieldset>
-            <legend className="text-sm font-medium">
-              Categories{" "}
-              <span className="font-normal text-stone-500">
-                (optional, choose several)
-              </span>
-            </legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {categories.map((category) => {
-                const isSelected = form.categories.includes(category);
-                return (
-                  <button
-                    key={category}
-                    className={
-                      isSelected
-                        ? "rounded border px-3 py-1.5 text-sm transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
-                        : "rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"
-                    }
-                    type="button"
-                    onClick={() =>
-                      setForm((current) => ({
-                        ...current,
-                        categories: current.categories.includes(category)
-                          ? current.categories.filter(
-                              (value) => value !== category,
-                            )
-                          : [...current.categories, category],
-                      }))
-                    }
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
         </div>
+        {isUploading && (
+          <div className="h-28 rounded bg-stone-100 flex items-center justify-center text-stone-500 dark:bg-stone-800 dark:text-stone-300">
+            Uploading...
+          </div>
+        )}
+        {uploadError && (
+          <div className="mt-2 h-28 rounded bg-red-100 p-4 text-red-700 text-sm">
+            {uploadError}
+          </div>
+        )}
+        {imageUrl && !isUploading && (
+          <div
+            className="h-28 rounded bg-cover bg-center"
+            style={{ backgroundImage: `url(${imageUrl})` }}
+          />
+        )}
+        <label className="block text-sm font-medium">
+          Description
+          <textarea
+            className="mt-2 min-h-24 w-full resize-y rounded border border-stone-200 bg-white px-3 py-2.5 text-base outline-none focus:border-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:focus:border-amber-100"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="A few helpful details…"
+          />
+        </label>
+        <fieldset>
+          <legend className="text-sm font-medium">
+            Categories{" "}
+            <span className="font-normal text-stone-500">
+              (optional, choose several)
+            </span>
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {categories.map((category) => {
+              const isSelected = selectedCategories.includes(category);
+              return (
+                <button
+                  key={category}
+                  className={
+                    isSelected
+                      ? "rounded border px-3 py-1.5 text-sm transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
+                      : "rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"
+                  }
+                  type="button"
+                  onClick={() => handleCategoryToggle(category)}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <div className="mt-8 flex justify-end gap-3">
-          <button
-            className="rounded px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
-            type="button"
-            onClick={handleClose}
-          >
+          <Button type="button" onClick={() => cancelHandler()}>
             Cancel
-          </button>
-          <button
-            className="rounded bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-amber-100 dark:text-stone-950"
-            type="submit"
-            disabled={isUploading}
-          >
+          </Button>
+          <Button type="submit" disabled={isUploading}>
             Save wish
-          </button>
+          </Button>
         </div>
       </form>
     </div>
