@@ -15,6 +15,13 @@
       "when": 1798463605457,
       "tag": "0001_purple_tusk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798533445186,
+      "tag": "0002_square_wolverine",
+      "breakpoints": true
     }
   ]
 }

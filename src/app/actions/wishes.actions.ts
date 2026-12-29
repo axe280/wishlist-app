@@ -2,10 +2,12 @@
 
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { Category } from "@/types";
 import { del } from "@vercel/blob";
+import { auth } from "@/auth";
+import { connection } from "next/server";
 
 export type WishListItem = {
   id: string;
@@ -18,140 +20,101 @@ export type WishListItem = {
   status: "active" | "purchased" | "archived";
 };
 
-export async function addWish(data: {
-  wishlistId: string;
+type WishStatus = "active" | "purchased" | "archived";
+
+type WishInput = {
   title: string;
   description: string;
   price: string;
   categories: string[];
   image: string;
-  status?: "active" | "purchased" | "archived";
-}) {
-  // Validate image URL format only if provided (image_url is nullable)
-  if (data.image) {
-    try {
-      new URL(data.image);
-    } catch {
-      throw new Error("Invalid image URL provided");
-    }
+  status?: WishStatus;
+};
+
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
+
+async function requireUser() {
+  await connection();
+
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized");
   }
 
-  const wishId = crypto.randomUUID();
-
-  await db.insert(schema.wishes).values({
-    id: wishId,
-    wishlistId: data.wishlistId,
-    title: data.title,
-    description: data.description,
-    priceAmount: data.price
-      ? parseInt(data.price.replace(/[^0-9]/g, "")) || 0
-      : 0,
-    currency:
-      data.price?.includes("€") ||
-      data.price?.includes("$") ||
-      data.price?.includes("£")
-        ? data.price.replace(/[^A-Z]/g, "").toUpperCase() || "EUR"
-        : "EUR",
-    imageUrl: data.image,
-    productUrl: data.image,
-    status: data.status || "active",
-  });
-
-  revalidatePath("/wishes");
-  return { success: true, wishId };
+  return session.user.id;
 }
 
-export async function deleteWish(wishId: string) {
-  // First, get the wish to find its image URL before deleting the wish
-  const wish = await db.query.wishes.findFirst({
-    where: (wishes, { eq }) => eq(wishes.id, wishId),
-  });
-
-  // Delete the image from Vercel Blob if it exists (best-effort)
-  // We do this after confirming the wish deletion can proceed,
-  // but since db.delete runs first, we do our best with the URL we have
-  if (wish?.imageUrl) {
-    try {
-      // Extract the path from the URL
-      // Vercel Blob URL format: https://<name>.vercel-storage.com/<path>
-      // Our filenames are: <userId>/<timestamp>-<originalName>
-      const url = new URL(wish.imageUrl, "https://");
-      const pathName = url.pathname; // e.g., "/userId/timestamp-filename.jpg"
-      const blobPath = pathName.startsWith("/") ? pathName.slice(1) : pathName;
-
-      // Best-effort deletion - try to delete the blob
-      // If the path doesn't match our format, the delete will fail gracefully
-      try {
-        await del(blobPath, {
-          token: process.env.BLOB_READ_WRITE_TOKEN!,
-        });
-      } catch (deleteError) {
-        // Best-effort: log but don't block wish deletion
-        console.error("Failed to delete blob image:", deleteError);
-      }
-    } catch (error) {
-      // Best-effort: don't block wish deletion if blob operations fail
-      console.error("Error during image blob deletion:", error);
-    }
-  }
-
-  await db.delete(schema.wishes).where(eq(schema.wishes.id, wishId));
-
-  revalidatePath("/wishes");
-  return { success: true };
-}
-
-export async function editWish(
-  wishId: string,
-  data: {
-    title: string;
-    description: string;
-    price: string;
-    categories: string[];
-    image: string;
-    status: "active" | "purchased" | "archived";
-  },
-) {
-  // Validate image URL format only if provided (image_url is nullable)
-  if (data.image) {
-    try {
-      new URL(data.image);
-    } catch {
-      throw new Error("Invalid image URL provided");
-    }
-  }
-
-  const priceAmount = data.price
-    ? parseInt(data.price.replace(/[^0-9]/g, "")) || 0
-    : 0;
-
-  await db
-    .update(schema.wishes)
-    .set({
-      title: data.title,
-      description: data.description,
-      priceAmount,
-      currency:
-        data.price?.includes("€") ||
-        data.price?.includes("$") ||
-        data.price?.includes("£")
-          ? data.price.replace(/[^A-Z]/g, "").toUpperCase() || "EUR"
-          : "EUR",
-      imageUrl: data.image,
-      productUrl: data.image,
-      status: data.status,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.wishes.id, wishId));
-
-  revalidatePath("/wishes");
-  return { success: true };
-}
-
-export async function getOrCreateWishlist(userId: string) {
-  const existing = await db.query.wishlists.findFirst({
+async function getUserWishlist(userId: string) {
+  return db.query.wishlists.findFirst({
     where: (wishlists, { eq }) => eq(wishlists.ownerId, userId),
   });
+}
+
+function validateImage(image: string) {
+  if (!image) return;
+
+  try {
+    const url = new URL(image);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      throw new Error();
+    }
+  } catch {
+    throw new Error("Invalid image URL provided");
+  }
+}
+
+function parsePrice(price: string) {
+  const amount = price ? parseInt(price.replace(/[^0-9]/g, "")) || 0 : 0;
+
+  // Support explicit currency symbols.
+  const currencyMatch = price.match(/€|\\$|£/);
+
+  const currency = currencyMatch
+    ? currencyMatch[0] === "€"
+      ? "EUR"
+      : currencyMatch[0] === "$"
+        ? "USD"
+        : "GBP"
+    : "EUR";
+
+  return { amount, currency };
+}
+
+function formatPrice(currency: string, amount: number | null) {
+  const symbols: Record<string, string> = {
+    EUR: "€",
+    USD: "$",
+    GBP: "£",
+  };
+
+  return `${symbols[currency] ?? currency}${amount ?? 0}`;
+}
+
+function mapWish(wish: typeof schema.wishes.$inferSelect): WishListItem {
+  return {
+    id: wish.id,
+    title: wish.title,
+    description: wish.description ?? "",
+    price: formatPrice(wish.currency, wish.priceAmount),
+    categories: [],
+    image: wish.imageUrl ?? "",
+    purchased: wish.status === "purchased",
+    status: wish.status,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Wishlist
+// -----------------------------------------------------------------------------
+
+export async function getOrCreateWishlist(userId: string) {
+  // Never trust a userId supplied by a client.
+  // This helper should only be called internally with an authenticated ID.
+  const existing = await getUserWishlist(userId);
 
   if (existing) {
     return existing.id;
@@ -163,121 +126,6 @@ export async function getOrCreateWishlist(userId: string) {
       ownerId: userId,
       name: "My wishlist",
     })
-    .returning();
-
-  return wishlist.id;
-}
-
-export async function getWishes(): Promise<WishListItem[]> {
-  const wishlistId = await getOrCreateDefaultWishlist();
-
-  const dbWishes = await db.query.wishes.findMany({
-    where: (wishes, { eq }) => eq(wishes.wishlistId, wishlistId),
-    orderBy: (wishes, { desc }) => [desc(wishes.createdAt)],
-  });
-
-  return dbWishes.map((wish) => ({
-    id: wish.id,
-    title: wish.title,
-    description: wish.description,
-    price: wish.currency
-      ? `${wish.currency === "EUR" ? "€" : wish.currency}${
-          wish.priceAmount ?? 0
-        }`
-          .replace(/\b0+$/, "")
-          .replace(/^€?/, "") || "0"
-      : "0",
-    categories: [],
-    image: wish.imageUrl,
-    purchased: wish.status === "purchased",
-    status: wish.status,
-  })) as WishListItem[];
-}
-
-export async function getWishById(id: string): Promise<WishListItem | null> {
-  const wishlistId = await getOrCreateDefaultWishlist();
-
-  const wish = await db.query.wishes.findFirst({
-    where: (wishes, { eq, and }) =>
-      and(eq(wishes.id, id), eq(wishes.wishlistId, wishlistId)),
-  });
-
-  if (!wish) return null;
-
-  return {
-    id: wish.id,
-    title: wish.title,
-    description: wish.description,
-    price: wish.currency
-      ? `${wish.currency === "EUR" ? "€" : wish.currency}${
-          wish.priceAmount ?? 0
-        }`
-          .replace(/\b0+$/, "")
-          .replace(/^€?/, "") || "0"
-      : "0",
-    categories: [],
-    image: wish.imageUrl,
-    purchased: wish.status === "purchased",
-    status: wish.status,
-  } as WishListItem;
-}
-
-export async function getOrCreateDefaultUser() {
-  const defaultEmail = "default@example.com";
-
-  const existingUser = await db.query.users.findFirst({
-    where: (users, { eq }) => eq(users.email, defaultEmail),
-  });
-
-  if (existingUser) {
-    return existingUser.id;
-  }
-
-  const [user] = await db
-    .insert(schema.users)
-    .values({
-      email: defaultEmail,
-      name: "Default User",
-      image: null,
-    })
-    .onConflictDoNothing({
-      target: schema.users.email,
-    })
-    .returning();
-
-  // Handle simultaneous requests creating the same user
-  if (user) {
-    return user.id;
-  }
-
-  const createdUser = await db.query.users.findFirst({
-    where: (users, { eq }) => eq(users.email, defaultEmail),
-  });
-
-  if (!createdUser) {
-    throw new Error("Could not create or retrieve default user");
-  }
-
-  return createdUser.id;
-}
-
-export async function getOrCreateDefaultWishlist() {
-  const userId = await getOrCreateDefaultUser();
-
-  const existing = await db.query.wishlists.findFirst({
-    where: (wishlists, { eq }) => eq(wishlists.ownerId, userId),
-  });
-
-  if (existing) {
-    return existing.id;
-  }
-
-  const [wishlist] = await db
-    .insert(schema.wishlists)
-    .values({
-      ownerId: userId,
-      name: "My Wishlist",
-    })
     .onConflictDoNothing({
       target: schema.wishlists.ownerId,
     })
@@ -287,13 +135,203 @@ export async function getOrCreateDefaultWishlist() {
     return wishlist.id;
   }
 
-  const createdWishlist = await db.query.wishlists.findFirst({
-    where: (wishlists, { eq }) => eq(wishlists.ownerId, userId),
-  });
+  // Handle simultaneous wishlist creation.
+  const createdWishlist = await getUserWishlist(userId);
 
   if (!createdWishlist) {
-    throw new Error("Could not create or retrieve default wishlist");
+    throw new Error("Could not create or retrieve wishlist");
   }
 
   return createdWishlist.id;
+}
+
+// -----------------------------------------------------------------------------
+// Add wish
+// -----------------------------------------------------------------------------
+
+export async function addWish(data: WishInput) {
+  const userId = await requireUser();
+
+  validateImage(data.image);
+
+  const wishlistId = await getOrCreateWishlist(userId);
+
+  const { amount, currency } = parsePrice(data.price);
+
+  const wishId = crypto.randomUUID();
+
+  await db.insert(schema.wishes).values({
+    id: wishId,
+    wishlistId,
+    title: data.title,
+    description: data.description,
+    priceAmount: amount,
+    currency,
+    imageUrl: data.image || null,
+    productUrl: data.image || null,
+    status: data.status ?? "active",
+  });
+
+  // Categories can be associated here once category creation/
+  // validation is connected to your UI.
+
+  revalidatePath("/wishes");
+
+  return {
+    success: true,
+    wishId,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Delete wish
+// -----------------------------------------------------------------------------
+
+export async function deleteWish(wishId: string) {
+  const userId = await requireUser();
+
+  const wishlist = await getUserWishlist(userId);
+
+  if (!wishlist) {
+    throw new Error("Wishlist not found");
+  }
+
+  // Verify ownership before deleting anything.
+  const wish = await db.query.wishes.findFirst({
+    where: (wishes, { eq, and }) =>
+      and(eq(wishes.id, wishId), eq(wishes.wishlistId, wishlist.id)),
+  });
+
+  if (!wish) {
+    throw new Error("Wish not found");
+  }
+
+  // Delete from database first.
+  await db
+    .delete(schema.wishes)
+    .where(
+      and(
+        eq(schema.wishes.id, wishId),
+        eq(schema.wishes.wishlistId, wishlist.id),
+      ),
+    );
+
+  // Best-effort image deletion.
+  if (wish.imageUrl) {
+    try {
+      const url = new URL(wish.imageUrl);
+
+      // Only delete Vercel Blob URLs belonging to your storage.
+      if (
+        url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+        url.hostname.endsWith(".blob.vercel-storage.com")
+      ) {
+        await del(wish.imageUrl, {
+          token: process.env.BLOB_READ_WRITE_TOKEN!,
+        });
+      }
+    } catch (error) {
+      console.error("Failed to delete wish image:", error);
+    }
+  }
+
+  revalidatePath("/wishes");
+
+  return { success: true };
+}
+
+// -----------------------------------------------------------------------------
+// Edit wish
+// -----------------------------------------------------------------------------
+
+export async function editWish(
+  wishId: string,
+  data: WishInput & { status: WishStatus },
+) {
+  const userId = await requireUser();
+
+  validateImage(data.image);
+
+  const wishlist = await getUserWishlist(userId);
+
+  if (!wishlist) {
+    throw new Error("Wishlist not found");
+  }
+
+  const { amount, currency } = parsePrice(data.price);
+
+  // Update only if the wish belongs to the authenticated user.
+  const updated = await db
+    .update(schema.wishes)
+    .set({
+      title: data.title,
+      description: data.description,
+      priceAmount: amount,
+      currency,
+      imageUrl: data.image || null,
+      productUrl: data.image || null,
+      status: data.status,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.wishes.id, wishId),
+        eq(schema.wishes.wishlistId, wishlist.id),
+      ),
+    )
+    .returning({ id: schema.wishes.id });
+
+  if (updated.length === 0) {
+    throw new Error("Wish not found");
+  }
+
+  revalidatePath("/wishes");
+
+  return { success: true };
+}
+
+// -----------------------------------------------------------------------------
+// Get all wishes
+// -----------------------------------------------------------------------------
+
+export async function getWishes(): Promise<WishListItem[]> {
+  const userId = await requireUser();
+
+  const wishlist = await getUserWishlist(userId);
+
+  if (!wishlist) {
+    return [];
+  }
+
+  const dbWishes = await db.query.wishes.findMany({
+    where: (wishes, { eq }) => eq(wishes.wishlistId, wishlist.id),
+    orderBy: (wishes, { desc }) => [desc(wishes.createdAt)],
+  });
+
+  return dbWishes.map(mapWish);
+}
+
+// -----------------------------------------------------------------------------
+// Get wish by ID
+// -----------------------------------------------------------------------------
+
+export async function getWishById(id: string): Promise<WishListItem | null> {
+  const userId = await requireUser();
+
+  const wishlist = await getUserWishlist(userId);
+
+  if (!wishlist) {
+    return null;
+  }
+
+  const wish = await db.query.wishes.findFirst({
+    where: (wishes, { eq, and }) =>
+      and(eq(wishes.id, id), eq(wishes.wishlistId, wishlist.id)),
+  });
+
+  if (!wish) {
+    return null;
+  }
+
+  return mapWish(wish);
 }

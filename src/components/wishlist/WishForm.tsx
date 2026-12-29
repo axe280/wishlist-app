@@ -124,6 +124,7 @@ export function WishForm() {
       );
     } finally {
       setIsUploading(false);
+      router.back();
     }
   };
 
