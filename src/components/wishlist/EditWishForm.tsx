@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { PhotoField } from "@/components/wishlist/PhotoField";
 import { CategoryPicker } from "@/components/wishlist/CategoryPicker";
 import { XIcon } from "@/components/ui/icons";
-import { editWish, type WishListItem } from "@/app/actions/wishes.actions";
+import {
+  deleteWish,
+  editWish,
+  type WishListItem,
+} from "@/app/actions/wishes.actions";
 import { deleteUploadedImage } from "@/app/actions/image.actions";
 import { useRouter } from "next/navigation";
 
@@ -32,6 +36,7 @@ export function EditWishForm({
   const [imageUrl, setImageUrl] = React.useState(initialData.image);
   const [isUploading, setIsUploading] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = React.useState<
     string[]
@@ -134,6 +139,30 @@ export function EditWishForm({
     }
   };
 
+  const handleDelete = async () => {
+    if (isBusy) return;
+
+    if (!window.confirm("Are you sure you want to delete this wish?")) {
+      return;
+    }
+
+    setError(null);
+    setIsDeleting(true);
+
+    try {
+      cleanupPendingUpload();
+      await deleteWish(initialData.id);
+      router.push("/");
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Failed to delete this wish.",
+      );
+      setIsDeleting(false);
+    }
+  };
+
   const handleCategoryToggle = (categoryId: string) => {
     setSelectedCategoryIds((current) =>
       current.includes(categoryId)
@@ -142,7 +171,7 @@ export function EditWishForm({
     );
   };
 
-  const isBusy = isUploading || isSubmitting;
+  const isBusy = isUploading || isSubmitting || isDeleting;
 
   return (
     <div className="flex items-start justify-center p-0 sm:items-center sm:p-5">
@@ -286,7 +315,16 @@ export function EditWishForm({
           </div>
         )}
 
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-stone-200 pt-5 dark:border-stone-800 sm:flex-row sm:items-center sm:justify-end">
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-stone-200 pt-5 dark:border-stone-800 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="destructive"
+            className="w-full sm:mr-auto sm:w-auto"
+            onClick={handleDelete}
+            disabled={isBusy}
+          >
+            {isDeleting ? "Deleting..." : "Delete wish"}
+          </Button>
           <Button
             type="button"
             variant="outline"

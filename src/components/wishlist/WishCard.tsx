@@ -2,11 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import {
-  editWish,
-  deleteWish,
-  type WishListItem,
-} from "@/app/actions/wishes.actions";
+import { editWish, type WishListItem } from "@/app/actions/wishes.actions";
 import { categoryColorStyle } from "@/lib/categories";
 import { CheckIcon } from "@/components/ui/icons";
 
@@ -31,12 +27,6 @@ export function WishCard({ wish }: WishCardProps) {
     });
   };
 
-  const handleDelete = async () => {
-    if (window.confirm("Are you sure you want to delete this wish?")) {
-      await deleteWish(wish.id);
-    }
-  };
-
   const handleEdit = () => {
     router.push(`/wishes/edit/${wish.id}`);
   };
@@ -46,13 +36,13 @@ export function WishCard({ wish }: WishCardProps) {
 
   return (
     <article
-      className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition hover:-translate-y-0.5 hover:shadow-sm dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
+      className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition hover:-translate-y-0.5 hover:shadow-sm dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-stone-200 dark:border-stone-500" : "border-stone-200 dark:border-stone-800"}`}
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-white dark:bg-white">
+      <div className="relative aspect-[16/9] overflow-hidden bg-white dark:bg-stone-900 pt-3">
         {wish.image ? (
           <div
             aria-label={wish.title}
-            className={`size-full bg-contain bg-no-repeat bg-center transition duration-500 group-hover:scale-[1.03] ${isPurchased ? "opacity-45 grayscale" : ""}`}
+            className={`size-full bg-contain bg-no-repeat bg-center transition duration-500 dark:bg-stone-800 group-hover:scale-[1.03] ${isPurchased ? "opacity-35 grayscale" : ""}`}
             role="img"
             style={{ backgroundImage: `url(${wish.image})` }}
           />
@@ -62,9 +52,7 @@ export function WishCard({ wish }: WishCardProps) {
           </div>
         )}
 
-        <div
-          className={`absolute left-3 top-3 flex flex-wrap gap-1.5 ${wish.isOwner ? "max-w-[calc(100%-4.25rem)]" : "max-w-[calc(100%-1.5rem)]"}`}
-        >
+        <div className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
           {wish.categories.length ? (
             wish.categories.map((category) => (
               <span
@@ -88,21 +76,9 @@ export function WishCard({ wish }: WishCardProps) {
           </span>
         )}
 
-        <span className="absolute bottom-3 left-3 rounded bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-white">
+        <span className="absolute bottom-3 left-3 rounded bg-stone-100/80 px-2.5 py-1 text-xs text-dark">
           {wish.isOwner ? "You" : wish.author.name || wish.author.email}
         </span>
-
-        {wish.isOwner && (
-          <button
-            aria-label={`Delete ${wish.title}`}
-            className="absolute right-3 top-3 grid size-7 place-items-center rounded bg-red-700 text-base text-white transition hover:bg-black"
-            onClick={handleDelete}
-            title="Delete wish"
-            type="button"
-          >
-            ✕
-          </button>
-        )}
       </div>
 
       <div className="flex flex-1 flex-col p-4">

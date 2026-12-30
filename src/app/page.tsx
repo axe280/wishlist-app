@@ -146,9 +146,9 @@ async function AuthContent({
   const getPageHref = (page: number) => buildHomeHref({ page });
 
   const activeFilterClass =
-    "inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950";
+    "inline-flex items-center gap-2 rounded border px-2.5 py-1.5 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950";
   const inactiveFilterClass =
-    "inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition border-stone-200 bg-white hover:border-stone-400 dark:border-stone-700 dark:bg-[#1d1b19]";
+    "inline-flex items-center gap-2 rounded border px-2.5 py-1.5 text-sm font-medium transition border-stone-200 bg-white hover:border-stone-400 dark:border-stone-700 dark:bg-[#1d1b19]";
 
   if (!session?.user?.id) {
     return (
@@ -181,7 +181,7 @@ async function AuthContent({
           </div>
         </header>
         <section
-          className="mt-9 flex flex-wrap items-center gap-2"
+          className="mt-9 flex flex-wrap items-center gap-1.5"
           aria-label="Filter wishes"
         >
           <Link
