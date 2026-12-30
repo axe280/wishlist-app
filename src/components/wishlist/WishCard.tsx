@@ -1,20 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Category } from "@/types";
-import { editWish, deleteWish } from "@/app/actions/wishes.actions";
+import {
+  editWish,
+  deleteWish,
+  type WishListItem,
+} from "@/app/actions/wishes.actions";
 
 interface WishCardProps {
-  wish: {
-    id: string;
-    title: string;
-    description: string;
-    price: string;
-    categories: Category[];
-    image: string;
-    purchased: boolean;
-    status: "active" | "purchased" | "archived";
-  };
+  wish: WishListItem;
 }
 
 export function WishCard({ wish }: WishCardProps) {
@@ -64,24 +58,33 @@ export function WishCard({ wish }: WishCardProps) {
             Purchased
           </span>
         )}
-        <button
-          aria-label={
-            isPurchased
-              ? `Mark ${wish.title} as not purchased`
-              : `Mark ${wish.title} as purchased`
-          }
-          className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${isPurchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
-          onClick={togglePurchased}
-        >
-          ✓
-        </button>
-        <button
-          className="absolute right-3 bottom-3 rounded bg-red-100 px-2 py-1 text-xs text-red-800 dark:bg-red-900 dark:text-red-200 hover:bg-red-200 dark:hover:text-red-900 transition"
-          onClick={handleDelete}
-          title="Delete wish"
-        >
-          ✕
-        </button>
+        {wish.isOwner && (
+          <button
+            aria-label={
+              isPurchased
+                ? `Mark ${wish.title} as not purchased`
+                : `Mark ${wish.title} as purchased`
+            }
+            className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${isPurchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
+            onClick={togglePurchased}
+          >
+            ✓
+          </button>
+        )}
+        {wish.isOwner && (
+          <button
+            className="absolute right-3 bottom-3 rounded bg-red-100 px-2 py-1 text-xs text-red-800 dark:bg-red-900 dark:text-red-200 hover:bg-red-200 dark:hover:text-red-900 transition"
+            onClick={handleDelete}
+            title="Delete wish"
+          >
+            ✕
+          </button>
+        )}
+        {!wish.isOwner && (
+          <span className="absolute left-3 bottom-3 rounded bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-white">
+            Shared
+          </span>
+        )}
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
@@ -96,6 +99,10 @@ export function WishCard({ wish }: WishCardProps) {
         </div>
         <p className="mt-2 line-clamp-2 text-sm leading-5 text-stone-500 dark:text-stone-400">
           {wish.description}
+        </p>
+        <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+          Added by {wish.author.name || wish.author.email}
+          {wish.isOwner && " (you)"}
         </p>
         <div className="mt-4 flex flex-wrap gap-1.5">
           {wish.categories.length ? (
@@ -120,13 +127,15 @@ export function WishCard({ wish }: WishCardProps) {
             </span>
           )}
         </div>
-        <button
-          className="mt-3 w-full rounded bg-amber-100 px-3 py-2 text-sm text-amber-800 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100 transition"
-          onClick={handleEdit}
-          title="Edit wish"
-        >
-          Edit
-        </button>
+        {wish.isOwner && (
+          <button
+            className="mt-3 w-full rounded bg-amber-100 px-3 py-2 text-sm text-amber-800 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100 transition"
+            onClick={handleEdit}
+            title="Edit wish"
+          >
+            Edit
+          </button>
+        )}
       </div>
     </article>
   );

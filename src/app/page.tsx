@@ -2,6 +2,8 @@ import { WishCard } from "@/components/wishlist/WishCard";
 import { NavItem } from "@/components/ui/nav-item";
 import { MobileNav } from "@/components/ui/mobile-nav";
 import { getWishes } from "@/app/actions/wishes.actions";
+import { getWishlistSharing } from "@/app/actions/sharing.actions";
+import { ShareWishlist } from "@/components/wishlist/ShareWishlist";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { SignInButton } from "@/components/auth/SignInButton";
@@ -10,13 +12,15 @@ import { Suspense } from "react";
 
 async function AuthContent() {
   const session = await auth();
-  const wishes = session?.user?.id ? await getWishes() : [];
+  const [wishes, sharing] = session?.user?.id
+    ? await Promise.all([getWishes(), getWishlistSharing()])
+    : [[], { sharedWith: [], sharedBy: [] }];
 
   return (
     <main>
       {session ? (
         <div>
-          <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col border-r border-stone-200 bg-white px-5 py-7 dark:border-stone-800 dark:bg-[#1d1b19] lg:flex">
+          <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col overflow-y-auto border-r border-stone-200 bg-white px-5 py-7 dark:border-stone-800 dark:bg-[#1d1b19] lg:flex">
             <div className="mb-12 flex items-center gap-3 px-2">
               <div className="grid size-10 place-items-center rounded bg-stone-900 text-lg text-white dark:bg-amber-100 dark:text-stone-900">
                 W
@@ -33,13 +37,11 @@ async function AuthContent() {
               <NavItem icon="♧" label="Shared with me" />
               <NavItem icon="◇" label="Categories" />
             </nav>
-            <div className="mt-auto space-y-4">
-              <div className="rounded bg-stone-100 p-4 dark:bg-stone-800/80">
-                <p className="text-sm font-medium">Sharing comes next</p>
-                <p className="mt-1 text-xs leading-5 text-stone-500 dark:text-stone-400">
-                  Invite family members after sign-in is added.
-                </p>
-              </div>
+            <ShareWishlist
+              sharedWith={sharing.sharedWith}
+              sharedBy={sharing.sharedBy}
+            />
+            <div className="mt-auto space-y-4 pt-6">
               <button className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm text-stone-600 transition hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
                 + Add a wish
               </button>
@@ -85,13 +87,13 @@ async function AuthContent() {
             <header className="flex flex-wrap items-start justify-between gap-5">
               <div>
                 <p className="mb-2 text-sm font-medium text-stone-500 dark:text-stone-400">
-                  Alex's ongoing list
+                  {session.user?.name ?? session.user?.email}
                 </p>
                 <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                  My wishlist
+                  All wishes
                 </h1>
                 <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
-                  Save ideas for now, later, and the people you love.
+                  Your wishes and lists shared with you.
                 </p>
               </div>
               <Link

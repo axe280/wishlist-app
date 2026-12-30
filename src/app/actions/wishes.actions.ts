@@ -2,12 +2,18 @@
 
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { Category } from "@/types";
 import { del } from "@vercel/blob";
 import { auth } from "@/auth";
 import { connection } from "next/server";
+
+export type WishAuthor = {
+  id: string;
+  name: string;
+  email: string;
+};
 
 export type WishListItem = {
   id: string;
@@ -18,6 +24,8 @@ export type WishListItem = {
   image: string;
   purchased: boolean;
   status: "active" | "purchased" | "archived";
+  author: WishAuthor;
+  isOwner: boolean;
 };
 
 type WishStatus = "active" | "purchased" | "archived";
@@ -94,7 +102,11 @@ function formatPrice(currency: string, amount: number | null) {
   return `${symbols[currency] ?? currency}${amount ?? 0}`;
 }
 
-function mapWish(wish: typeof schema.wishes.$inferSelect): WishListItem {
+function mapWish(
+  wish: typeof schema.wishes.$inferSelect,
+  author: WishAuthor,
+  isOwner: boolean,
+): WishListItem {
   return {
     id: wish.id,
     title: wish.title,
@@ -104,6 +116,8 @@ function mapWish(wish: typeof schema.wishes.$inferSelect): WishListItem {
     image: wish.imageUrl ?? "",
     purchased: wish.status === "purchased",
     status: wish.status,
+    author,
+    isOwner,
   };
 }
 
@@ -175,7 +189,7 @@ export async function addWish(data: WishInput) {
   // Categories can be associated here once category creation/
   // validation is connected to your UI.
 
-  revalidatePath("/wishes");
+  revalidatePath("/");
 
   return {
     success: true,
@@ -235,7 +249,7 @@ export async function deleteWish(wishId: string) {
     }
   }
 
-  revalidatePath("/wishes");
+  revalidatePath("/");
 
   return { success: true };
 }
@@ -285,53 +299,119 @@ export async function editWish(
     throw new Error("Wish not found");
   }
 
-  revalidatePath("/wishes");
+  revalidatePath("/");
 
   return { success: true };
 }
 
 // -----------------------------------------------------------------------------
-// Get all wishes
+// Get all wishes (own and shared)
 // -----------------------------------------------------------------------------
 
 export async function getWishes(): Promise<WishListItem[]> {
   const userId = await requireUser();
 
-  const wishlist = await getUserWishlist(userId);
+  const rows = await db
+    .select({
+      wish: schema.wishes,
+      ownerId: schema.wishlists.ownerId,
+      ownerName: schema.users.name,
+      ownerEmail: schema.users.email,
+    })
+    .from(schema.wishes)
+    .innerJoin(
+      schema.wishlists,
+      eq(schema.wishes.wishlistId, schema.wishlists.id),
+    )
+    .innerJoin(schema.users, eq(schema.wishlists.ownerId, schema.users.id))
+    .leftJoin(
+      schema.wishlistMembers,
+      and(
+        eq(schema.wishlistMembers.wishlistId, schema.wishlists.id),
+        eq(schema.wishlistMembers.userId, userId),
+      ),
+    )
+    .where(
+      or(
+        eq(schema.wishlists.ownerId, userId),
+        eq(schema.wishlistMembers.userId, userId),
+      ),
+    )
+    .orderBy(desc(schema.wishes.createdAt));
 
-  if (!wishlist) {
-    return [];
-  }
+  const seen = new Set<string>();
 
-  const dbWishes = await db.query.wishes.findMany({
-    where: (wishes, { eq }) => eq(wishes.wishlistId, wishlist.id),
-    orderBy: (wishes, { desc }) => [desc(wishes.createdAt)],
-  });
+  return rows.reduce<WishListItem[]>((items, row) => {
+    if (seen.has(row.wish.id)) return items;
+    seen.add(row.wish.id);
 
-  return dbWishes.map(mapWish);
+    items.push(
+      mapWish(
+        row.wish,
+        {
+          id: row.ownerId,
+          name: row.ownerName ?? "",
+          email: row.ownerEmail,
+        },
+        row.ownerId === userId,
+      ),
+    );
+
+    return items;
+  }, []);
 }
 
 // -----------------------------------------------------------------------------
-// Get wish by ID
+// Get wish by ID (own or shared)
 // -----------------------------------------------------------------------------
 
 export async function getWishById(id: string): Promise<WishListItem | null> {
   const userId = await requireUser();
 
-  const wishlist = await getUserWishlist(userId);
+  const rows = await db
+    .select({
+      wish: schema.wishes,
+      ownerId: schema.wishlists.ownerId,
+      ownerName: schema.users.name,
+      ownerEmail: schema.users.email,
+    })
+    .from(schema.wishes)
+    .innerJoin(
+      schema.wishlists,
+      eq(schema.wishes.wishlistId, schema.wishlists.id),
+    )
+    .innerJoin(schema.users, eq(schema.wishlists.ownerId, schema.users.id))
+    .leftJoin(
+      schema.wishlistMembers,
+      and(
+        eq(schema.wishlistMembers.wishlistId, schema.wishlists.id),
+        eq(schema.wishlistMembers.userId, userId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.wishes.id, id),
+        or(
+          eq(schema.wishlists.ownerId, userId),
+          eq(schema.wishlistMembers.userId, userId),
+        ),
+      ),
+    )
+    .limit(1);
 
-  if (!wishlist) {
+  const row = rows[0];
+
+  if (!row) {
     return null;
   }
 
-  const wish = await db.query.wishes.findFirst({
-    where: (wishes, { eq, and }) =>
-      and(eq(wishes.id, id), eq(wishes.wishlistId, wishlist.id)),
-  });
-
-  if (!wish) {
-    return null;
-  }
-
-  return mapWish(wish);
+  return mapWish(
+    row.wish,
+    {
+      id: row.ownerId,
+      name: row.ownerName ?? "",
+      email: row.ownerEmail,
+    },
+    row.ownerId === userId,
+  );
 }

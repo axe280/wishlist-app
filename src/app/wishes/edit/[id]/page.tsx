@@ -12,7 +12,7 @@ async function EditWishContent({
 
   const wish = await getWishById(id);
 
-  if (!wish) {
+  if (!wish || !wish.isOwner) {
     notFound();
   }
 

@@ -110,7 +110,6 @@ export function WishForm() {
 
     try {
       await addWish({
-        wishlistId: updatedForm.wishlistId,
         title: updatedForm.title,
         description: updatedForm.description,
         price: updatedForm.price,

@@ -18,6 +18,8 @@ const wishes: Record<string, WishListItem> = {
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1400&q=85",
     status: "active",
     purchased: false,
+    author: { id: "demo", name: "Alex", email: "alex@example.com" },
+    isOwner: true,
   },
   "2": {
     id: "2",
@@ -28,6 +30,8 @@ const wishes: Record<string, WishListItem> = {
     categories: ["Children"],
     status: "active",
     purchased: false,
+    author: { id: "demo", name: "Alex", email: "alex@example.com" },
+    isOwner: true,
     image:
       "https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&w=1400&q=85",
   },
@@ -40,6 +44,8 @@ const wishes: Record<string, WishListItem> = {
     categories: ["Wife", "Me"],
     status: "purchased",
     purchased: true,
+    author: { id: "demo", name: "Alex", email: "alex@example.com" },
+    isOwner: true,
     image:
       "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1400&q=85",
   },
