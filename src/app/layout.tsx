@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 const themeInitScript = `(function(){try{var stored=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
-)});var isDark=stored?stored==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",isDark);}catch(e){}})();`;
+)});document.documentElement.classList.toggle("dark",stored==="dark");}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
