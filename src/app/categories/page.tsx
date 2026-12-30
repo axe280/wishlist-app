@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { getCategories } from "@/app/actions/categories.actions";
 import { CategoriesManager } from "@/components/wishlist/CategoriesManager";
 import { SignInButton } from "@/components/auth/SignInButton";
+import { LoadingScreen } from "@/components/ui/loading";
 
 async function CategoriesContent() {
   const session = await auth();
@@ -43,13 +44,7 @@ async function CategoriesContent() {
 
 export default function CategoriesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-screen flex-col items-center justify-center p-4">
-          Loading...
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="Loading categories" />}>
       <CategoriesContent />
     </Suspense>
   );

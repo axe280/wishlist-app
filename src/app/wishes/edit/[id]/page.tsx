@@ -3,6 +3,7 @@ import { getCategories } from "@/app/actions/categories.actions";
 import { EditWishForm } from "@/components/wishlist/EditWishForm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/ui/loading";
 
 async function EditWishContent({
   params,
@@ -30,13 +31,7 @@ export default function EditWishPage({
 }) {
   return (
     <div className="min-h-screen bg-stone-100 px-4 py-6 text-stone-900 dark:bg-[#161513] dark:text-stone-100">
-      <Suspense
-        fallback={
-          <div className="p-4 h-screen flex flex-col justify-center items-center">
-            Loading...
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingScreen label="Loading wish" />}>
         <EditWishContent params={params} />
       </Suspense>
     </div>

@@ -14,6 +14,7 @@ import { SignInButton } from "@/components/auth/SignInButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { Pagination } from "@/components/ui/pagination";
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/ui/loading";
 
 type SearchParamValue = string | string[] | undefined;
 
@@ -258,13 +259,7 @@ export default async function Home({
   searchParams: Promise<HomeSearchParams>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="p-4 h-screen flex-col flex justify-center items-center">
-          Loading...
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="Loading wishes" />}>
       <AuthContent searchParams={searchParams} />
     </Suspense>
   );
