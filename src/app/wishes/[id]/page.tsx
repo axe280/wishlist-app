@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import type { WishListItem } from "@/app/actions/wishes.actions";
 import { deleteWish } from "@/app/actions/wishes.actions";
+import { categoryChipClass } from "@/lib/categories";
 
 export const instant = false;
 
@@ -13,7 +14,7 @@ const wishes: Record<string, WishListItem> = {
     description:
       "For focused work and long flights. Comfortable enough for long sessions, with a warm sound profile and a useful travel case.",
     price: "€229.00",
-    categories: ["Me"],
+    categories: [{ id: "1", name: "Me", color: "violet" }],
     image:
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1400&q=85",
     status: "active",
@@ -28,7 +29,7 @@ const wishes: Record<string, WishListItem> = {
     description:
       "A creative set for weekend family projects, designed for building together.",
     price: "€59.00",
-    categories: ["Children"],
+    categories: [{ id: "2", name: "Children", color: "sky" }],
     status: "active",
     purchased: false,
     author: { id: "demo", name: "Alex", email: "alex@example.com" },
@@ -43,7 +44,10 @@ const wishes: Record<string, WishListItem> = {
     description:
       "Soft, everyday cups for slow mornings and sharing tea at home.",
     price: "€78.00",
-    categories: ["Wife", "Me"],
+    categories: [
+      { id: "3", name: "Wife", color: "rose" },
+      { id: "1", name: "Me", color: "violet" },
+    ],
     status: "purchased",
     purchased: true,
     author: { id: "demo", name: "Alex", email: "alex@example.com" },
@@ -124,10 +128,10 @@ export default async function WishDetailPage({
             <div className="mt-6 flex flex-wrap gap-2">
               {wish.categories.map((category) => (
                 <span
-                  className="bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-700 dark:bg-violet-950 dark:text-violet-200"
-                  key={category}
+                  className={`px-2.5 py-1 text-xs font-medium ${categoryChipClass[category.color]}`}
+                  key={category.id}
                 >
-                  {category}
+                  {category.name}
                 </span>
               ))}
             </div>

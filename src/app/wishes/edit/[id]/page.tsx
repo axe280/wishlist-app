@@ -1,4 +1,5 @@
 import { getWishById } from "@/app/actions/wishes.actions";
+import { getMyCategories } from "@/app/actions/categories.actions";
 import { EditWishForm } from "@/components/wishlist/EditWishForm";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,13 +11,16 @@ async function EditWishContent({
 }) {
   const { id } = await params;
 
-  const wish = await getWishById(id);
+  const [wish, categories] = await Promise.all([
+    getWishById(id),
+    getMyCategories(),
+  ]);
 
   if (!wish || !wish.isOwner) {
     notFound();
   }
 
-  return <EditWishForm initialData={wish} />;
+  return <EditWishForm initialData={wish} categories={categories} />;
 }
 
 export default function EditWishPage({

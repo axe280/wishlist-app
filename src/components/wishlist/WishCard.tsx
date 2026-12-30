@@ -6,6 +6,7 @@ import {
   deleteWish,
   type WishListItem,
 } from "@/app/actions/wishes.actions";
+import { categoryChipClass } from "@/lib/categories";
 
 interface WishCardProps {
   wish: WishListItem;
@@ -20,7 +21,7 @@ export function WishCard({ wish }: WishCardProps) {
       title: wish.title,
       description: wish.description,
       price: wish.price,
-      categories: wish.categories,
+      categoryIds: wish.categories.map((category) => category.id),
       image: wish.image,
       productUrl: wish.productUrl,
       status: isPurchased ? "active" : "purchased",
@@ -119,17 +120,10 @@ export function WishCard({ wish }: WishCardProps) {
           {wish.categories.length ? (
             wish.categories.map((category) => (
               <span
-                className={`rounded px-2.5 py-1 text-xs font-medium ${
-                  {
-                    Me: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
-                    Children:
-                      "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
-                    Wife: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
-                  }[category]
-                }`}
-                key={category}
+                className={`rounded px-2.5 py-1 text-xs font-medium ${categoryChipClass[category.color]}`}
+                key={category.id}
               >
-                {category}
+                {category.name}
               </span>
             ))
           ) : (

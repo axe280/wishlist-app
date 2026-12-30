@@ -3,6 +3,12 @@ import { NavItem } from "@/components/ui/nav-item";
 import { MobileNav } from "@/components/ui/mobile-nav";
 import { getWishes } from "@/app/actions/wishes.actions";
 import { getWishlistSharing } from "@/app/actions/sharing.actions";
+import {
+  getCategories,
+  type CategoryItem,
+} from "@/app/actions/categories.actions";
+import { categoryDotClass } from "@/lib/categories";
+import type { CategoryColor } from "@/types";
 import { ShareWishlist } from "@/components/wishlist/ShareWishlist";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -10,11 +16,70 @@ import { SignInButton } from "@/components/auth/SignInButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { Suspense } from "react";
 
-async function AuthContent() {
+type MergedCategory = {
+  key: string;
+  name: string;
+  color: CategoryColor;
+  isOwner: boolean;
+};
+
+function mergeCategories(categories: CategoryItem[]): MergedCategory[] {
+  const merged = new Map<string, MergedCategory>();
+
+  for (const category of categories) {
+    const key = category.name.trim().toLowerCase();
+    const existing = merged.get(key);
+
+    if (!existing || (category.isOwner && !existing.isOwner)) {
+      merged.set(key, {
+        key,
+        name: category.name,
+        color: category.color,
+        isOwner: category.isOwner,
+      });
+    }
+  }
+
+  return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function AuthContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
   const session = await auth();
-  const [wishes, sharing] = session?.user?.id
-    ? await Promise.all([getWishes(), getWishlistSharing()])
-    : [[], { sharedWith: [], sharedBy: [] }];
+  const { category: selectedCategoryParam } = await searchParams;
+
+  let wishes: Awaited<ReturnType<typeof getWishes>> = [];
+  let sharing: Awaited<ReturnType<typeof getWishlistSharing>> = {
+    sharedWith: [],
+    sharedBy: [],
+  };
+  let categories: CategoryItem[] = [];
+
+  if (session?.user?.id) {
+    [wishes, sharing, categories] = await Promise.all([
+      getWishes(),
+      getWishlistSharing(),
+      getCategories(),
+    ]);
+  }
+
+  const mergedCategories = mergeCategories(categories);
+  const activeCategory = selectedCategoryParam?.trim().toLowerCase() ?? null;
+  const filteredWishes = activeCategory
+    ? wishes.filter((wish) =>
+        wish.categories.some(
+          (category) => category.name.trim().toLowerCase() === activeCategory,
+        ),
+      )
+    : wishes;
+
+  const activeFilterClass =
+    "inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950";
+  const inactiveFilterClass =
+    "inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition border-stone-200 bg-white hover:border-stone-400 dark:border-stone-700 dark:bg-[#1d1b19]";
 
   return (
     <main>
@@ -33,18 +98,21 @@ async function AuthContent() {
               </div>
             </div>
             <nav className="space-y-1" aria-label="Main navigation">
-              <NavItem icon="⌂" label="My wishlist" active />
+              <NavItem icon="⌂" label="My wishlist" active href="/" />
               <NavItem icon="♧" label="Shared with me" />
-              <NavItem icon="◇" label="Categories" />
+              <NavItem icon="◇" label="Categories" href="/categories" />
             </nav>
             <ShareWishlist
               sharedWith={sharing.sharedWith}
               sharedBy={sharing.sharedBy}
             />
             <div className="mt-auto space-y-4 pt-6">
-              <button className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm text-stone-600 transition hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
+              <Link
+                href="/wishes/new"
+                className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm text-stone-600 transition hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+              >
                 + Add a wish
-              </button>
+              </Link>
               <NavItem icon="⚙" label="Settings" />
               <div className="flex items-center gap-3 border-t border-stone-200 px-2 pt-5 dark:border-stone-800">
                 <div className="flex flex-col gap-3 w-full">
@@ -107,17 +175,42 @@ async function AuthContent() {
               className="mt-9 flex flex-wrap items-center gap-2"
               aria-label="Filter by category"
             >
-              <button className="rounded border px-4 py-2 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950">
+              <Link
+                href="/"
+                className={activeCategory ? inactiveFilterClass : activeFilterClass}
+              >
                 All items
-              </button>
+              </Link>
+              {mergedCategories.map((category) => {
+                const isActive = activeCategory === category.key;
+
+                return (
+                  <Link
+                    key={category.key}
+                    href={`/?category=${encodeURIComponent(category.key)}`}
+                    className={isActive ? activeFilterClass : inactiveFilterClass}
+                  >
+                    <span
+                      className={`inline-block size-2 rounded-full ${categoryDotClass[category.color]}`}
+                    />
+                    {category.name}
+                  </Link>
+                );
+              })}
             </section>
             <section className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-              {wishes.length === 0 ? (
+              {filteredWishes.length === 0 ? (
                 <div className="col-span-12 sm:col-span-6 lg:col-span-4 xl:col-span-3 2xl:col-span-2 p-8 text-center text-stone-500 dark:text-stone-400">
-                  <p>Add your first wish using the form above</p>
+                  <p>
+                    {activeCategory
+                      ? "No wishes in this category yet."
+                      : "Add your first wish using the form above."}
+                  </p>
                 </div>
               ) : (
-                wishes.map((wish) => <WishCard key={wish.id} wish={wish} />)
+                filteredWishes.map((wish) => (
+                  <WishCard key={wish.id} wish={wish} />
+                ))
               )}
             </section>
           </main>
@@ -126,15 +219,16 @@ async function AuthContent() {
             className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-stone-200 bg-white/95 px-2 py-2 backdrop-blur dark:border-stone-800 dark:bg-[#1d1b19]/95 lg:hidden"
             aria-label="Mobile navigation"
           >
-            <MobileNav icon="⌂" label="Wishlist" active />
+            <MobileNav icon="⌂" label="Wishlist" active href="/" />
             <MobileNav icon="♧" label="Shared" />
-            <button
+            <Link
+              href="/wishes/new"
               className="-mt-7 grid size-14 place-items-center rounded bg-stone-900 text-2xl text-white shadow-lg dark:bg-amber-100 dark:text-stone-950"
               aria-label="Add a wish"
             >
               +
-            </button>
-            <MobileNav icon="◇" label="Categories" />
+            </Link>
+            <MobileNav icon="◇" label="Categories" href="/categories" />
             <button className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs text-stone-500 dark:text-stone-400">
               <span className="text-lg">☼</span>Theme
             </button>
@@ -149,7 +243,11 @@ async function AuthContent() {
   );
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -158,7 +256,7 @@ export default async function Home() {
         </div>
       }
     >
-      <AuthContent />
+      <AuthContent searchParams={searchParams} />
     </Suspense>
   );
 }

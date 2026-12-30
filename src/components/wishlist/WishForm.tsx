@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Category } from "@/types";
+import type { WishCategory } from "@/types";
+import { categoryDotClass } from "@/lib/categories";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { addWish } from "@/app/actions/wishes.actions";
 import { deleteUploadedImage } from "@/app/actions/image.actions";
 import { useRouter } from "next/navigation";
 
-export function WishForm() {
+export function WishForm({ categories }: { categories: WishCategory[] }) {
   const router = useRouter();
 
   const [form, setForm] = React.useState({
@@ -16,18 +17,15 @@ export function WishForm() {
     title: "",
     description: "",
     price: "",
-    categories: [] as Category[],
     image: "",
     productUrl: "",
   });
   const [imageUrl, setImageUrl] = React.useState("");
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
-  const [selectedCategories, setSelectedCategories] = React.useState<
-    Category[]
+  const [selectedCategoryIds, setSelectedCategoryIds] = React.useState<
+    string[]
   >([]);
-
-  const categories: Category[] = ["Me", "Children", "Wife"];
 
   const cancelHandler = async () => {
     // Clean up uploaded image only if form was NOT submitted (i.e., user cancelled)
@@ -93,7 +91,6 @@ export function WishForm() {
     const updatedForm = {
       ...form,
       image: imageUrl,
-      categories: selectedCategories,
     };
 
     setForm({
@@ -101,12 +98,11 @@ export function WishForm() {
       title: "",
       description: "",
       price: "",
-      categories: [] as Category[],
       image: "",
       productUrl: "",
     });
     setImageUrl("");
-    setSelectedCategories([]);
+    setSelectedCategoryIds([]);
 
     setIsUploading(true);
 
@@ -115,7 +111,7 @@ export function WishForm() {
         title: updatedForm.title,
         description: updatedForm.description,
         price: updatedForm.price,
-        categories: updatedForm.categories,
+        categoryIds: selectedCategoryIds,
         image: updatedForm.image,
         productUrl: updatedForm.productUrl,
         status: "active",
@@ -130,11 +126,11 @@ export function WishForm() {
     }
   };
 
-  const handleCategoryToggle = (category: Category) => {
-    setSelectedCategories((current) =>
-      current.includes(category)
-        ? current.filter((value) => value !== category)
-        : [...current, category],
+  const handleCategoryToggle = (categoryId: string) => {
+    setSelectedCategoryIds((current) =>
+      current.includes(categoryId)
+        ? current.filter((value) => value !== categoryId)
+        : [...current, categoryId],
     );
   };
 
@@ -230,25 +226,38 @@ export function WishForm() {
               (optional, choose several)
             </span>
           </legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {categories.map((category) => {
-              const isSelected = selectedCategories.includes(category);
-              return (
-                <button
-                  key={category}
-                  className={
-                    isSelected
-                      ? "rounded border px-3 py-1.5 text-sm transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
-                      : "rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"
-                  }
-                  type="button"
-                  onClick={() => handleCategoryToggle(category)}
-                >
-                  {category}
-                </button>
-              );
-            })}
-          </div>
+          {categories.length === 0 ? (
+            <p className="mt-2 text-sm text-stone-500">
+              No categories yet.{" "}
+              <a className="underline" href="/categories">
+                Create one
+              </a>
+              .
+            </p>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const isSelected = selectedCategoryIds.includes(category.id);
+                return (
+                  <button
+                    key={category.id}
+                    className={
+                      isSelected
+                        ? "inline-flex items-center gap-2 rounded border px-3 py-1.5 text-sm transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
+                        : "inline-flex items-center gap-2 rounded border px-3 py-1.5 text-sm transition border-stone-200 hover:border-stone-400 dark:border-stone-700"
+                    }
+                    type="button"
+                    onClick={() => handleCategoryToggle(category.id)}
+                  >
+                    <span
+                      className={`size-2 rounded-full ${categoryDotClass[category.color]}`}
+                    />
+                    {category.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </fieldset>
 
         <div className="mt-8 flex justify-end gap-3">

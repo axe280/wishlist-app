@@ -2,9 +2,9 @@
 
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { Category } from "@/types";
+import type { WishCategory } from "@/types";
 import { del } from "@vercel/blob";
 import { auth } from "@/auth";
 import { connection } from "next/server";
@@ -20,7 +20,7 @@ export type WishListItem = {
   title: string;
   description: string;
   price: string;
-  categories: Category[];
+  categories: WishCategory[];
   image: string;
   productUrl: string;
   purchased: boolean;
@@ -35,7 +35,7 @@ type WishInput = {
   title: string;
   description: string;
   price: string;
-  categories: string[];
+  categoryIds: string[];
   image: string;
   productUrl: string;
   status?: WishStatus;
@@ -122,13 +122,14 @@ function mapWish(
   wish: typeof schema.wishes.$inferSelect,
   author: WishAuthor,
   isOwner: boolean,
+  categories: WishCategory[],
 ): WishListItem {
   return {
     id: wish.id,
     title: wish.title,
     description: wish.description ?? "",
     price: formatPrice(wish.currency, wish.priceAmount),
-    categories: [],
+    categories,
     image: wish.imageUrl ?? "",
     productUrl: wish.productUrl ?? "",
     purchased: wish.status === "purchased",
@@ -136,6 +137,56 @@ function mapWish(
     author,
     isOwner,
   };
+}
+
+async function getCategoriesByWishIds(wishIds: string[]) {
+  const map = new Map<string, WishCategory[]>();
+
+  if (wishIds.length === 0) {
+    return map;
+  }
+
+  const rows = await db
+    .select({
+      wishId: schema.wishCategories.wishId,
+      id: schema.categories.id,
+      name: schema.categories.name,
+      color: schema.categories.color,
+    })
+    .from(schema.wishCategories)
+    .innerJoin(
+      schema.categories,
+      eq(schema.wishCategories.categoryId, schema.categories.id),
+    )
+    .where(inArray(schema.wishCategories.wishId, wishIds))
+    .orderBy(schema.categories.name);
+
+  for (const row of rows) {
+    const list = map.get(row.wishId) ?? [];
+    list.push({ id: row.id, name: row.name, color: row.color });
+    map.set(row.wishId, list);
+  }
+
+  return map;
+}
+
+async function getOwnedCategoryIds(wishlistId: string, categoryIds: string[]) {
+  if (categoryIds.length === 0) {
+    return [];
+  }
+
+  const uniqueIds = [...new Set(categoryIds)];
+  const rows = await db
+    .select({ id: schema.categories.id })
+    .from(schema.categories)
+    .where(
+      and(
+        eq(schema.categories.wishlistId, wishlistId),
+        inArray(schema.categories.id, uniqueIds),
+      ),
+    );
+
+  return rows.map((row) => row.id);
 }
 
 // -----------------------------------------------------------------------------
@@ -204,8 +255,19 @@ export async function addWish(data: WishInput) {
     status: data.status ?? "active",
   });
 
-  // Categories can be associated here once category creation/
-  // validation is connected to your UI.
+  const categoryIds = await getOwnedCategoryIds(
+    wishlistId,
+    data.categoryIds ?? [],
+  );
+
+  if (categoryIds.length > 0) {
+    await db.insert(schema.wishCategories).values(
+      categoryIds.map((categoryId) => ({
+        wishId,
+        categoryId,
+      })),
+    );
+  }
 
   revalidatePath("/");
 
@@ -318,6 +380,24 @@ export async function editWish(
     throw new Error("Wish not found");
   }
 
+  const categoryIds = await getOwnedCategoryIds(
+    wishlist.id,
+    data.categoryIds ?? [],
+  );
+
+  await db
+    .delete(schema.wishCategories)
+    .where(eq(schema.wishCategories.wishId, wishId));
+
+  if (categoryIds.length > 0) {
+    await db.insert(schema.wishCategories).values(
+      categoryIds.map((categoryId) => ({
+        wishId,
+        categoryId,
+      })),
+    );
+  }
+
   revalidatePath("/");
 
   return { success: true };
@@ -359,25 +439,27 @@ export async function getWishes(): Promise<WishListItem[]> {
     .orderBy(desc(schema.wishes.createdAt));
 
   const seen = new Set<string>();
-
-  return rows.reduce<WishListItem[]>((items, row) => {
-    if (seen.has(row.wish.id)) return items;
+  const uniqueRows = rows.filter((row) => {
+    if (seen.has(row.wish.id)) return false;
     seen.add(row.wish.id);
+    return true;
+  });
+  const categoriesByWish = await getCategoriesByWishIds(
+    uniqueRows.map((row) => row.wish.id),
+  );
 
-    items.push(
-      mapWish(
-        row.wish,
-        {
-          id: row.ownerId,
-          name: row.ownerName ?? "",
-          email: row.ownerEmail,
-        },
-        row.ownerId === userId,
-      ),
-    );
-
-    return items;
-  }, []);
+  return uniqueRows.map((row) =>
+    mapWish(
+      row.wish,
+      {
+        id: row.ownerId,
+        name: row.ownerName ?? "",
+        email: row.ownerEmail,
+      },
+      row.ownerId === userId,
+      categoriesByWish.get(row.wish.id) ?? [],
+    ),
+  );
 }
 
 // -----------------------------------------------------------------------------
@@ -424,6 +506,8 @@ export async function getWishById(id: string): Promise<WishListItem | null> {
     return null;
   }
 
+  const categoriesByWish = await getCategoriesByWishIds([row.wish.id]);
+
   return mapWish(
     row.wish,
     {
@@ -432,5 +516,6 @@ export async function getWishById(id: string): Promise<WishListItem | null> {
       email: row.ownerEmail,
     },
     row.ownerId === userId,
+    categoriesByWish.get(row.wish.id) ?? [],
   );
 }
