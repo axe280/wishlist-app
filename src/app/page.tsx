@@ -1,6 +1,9 @@
 import { WishCard } from "@/components/wishlist/WishCard";
 import { AppShell } from "@/components/layout/AppShell";
-import { getWishes } from "@/app/actions/wishes.actions";
+import {
+  getWishes,
+  type WishPageResult,
+} from "@/app/actions/wishes.actions";
 import { getWishlistSharing } from "@/app/actions/sharing.actions";
 import {
   getCategories,
@@ -12,8 +15,25 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { SignInButton } from "@/components/auth/SignInButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { PlusIcon } from "@/components/ui/icons";
+import { Pagination } from "@/components/ui/pagination";
 import { Suspense } from "react";
+
+type SearchParamValue = string | string[] | undefined;
+
+type HomeSearchParams = {
+  category?: SearchParamValue;
+  purchased?: SearchParamValue;
+  page?: SearchParamValue;
+};
+
+function getSearchParamValues(value: SearchParamValue): string[] {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function getSearchParamValue(value: SearchParamValue): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 type MergedCategory = {
   key: string;
@@ -45,12 +65,36 @@ function mergeCategories(categories: CategoryItem[]): MergedCategory[] {
 async function AuthContent({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<HomeSearchParams>;
 }) {
   const session = await auth();
-  const { category: selectedCategoryParam } = await searchParams;
+  const {
+    category: selectedCategoryParam,
+    purchased: selectedPurchasedParam,
+    page: selectedPageParam,
+  } = await searchParams;
 
-  let wishes: Awaited<ReturnType<typeof getWishes>> = [];
+  const activeCategories = [
+    ...new Set(
+      getSearchParamValues(selectedCategoryParam)
+        .map((category) => category.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  const activePurchased = getSearchParamValue(selectedPurchasedParam) === "1";
+  const parsedPage = Number.parseInt(
+    getSearchParamValue(selectedPageParam) ?? "",
+    10,
+  );
+  const requestedPage =
+    Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  let wishPage: WishPageResult = {
+    wishes: [],
+    total: 0,
+    page: 1,
+    totalPages: 1,
+  };
   let sharing: Awaited<ReturnType<typeof getWishlistSharing>> = {
     sharedWith: [],
     sharedBy: [],
@@ -58,22 +102,51 @@ async function AuthContent({
   let categories: CategoryItem[] = [];
 
   if (session?.user?.id) {
-    [wishes, sharing, categories] = await Promise.all([
-      getWishes(),
+    [wishPage, sharing, categories] = await Promise.all([
+      getWishes({
+        categories: activeCategories,
+        purchased: activePurchased,
+        page: requestedPage,
+      }),
       getWishlistSharing(),
       getCategories(),
     ]);
   }
 
   const mergedCategories = mergeCategories(categories);
-  const activeCategory = selectedCategoryParam?.trim().toLowerCase() ?? null;
-  const filteredWishes = activeCategory
-    ? wishes.filter((wish) =>
-        wish.categories.some(
-          (category) => category.name.trim().toLowerCase() === activeCategory,
-        ),
-      )
-    : wishes;
+  const paginatedWishes = wishPage.wishes;
+  const currentPage = wishPage.page;
+  const totalPages = wishPage.totalPages;
+
+  const buildHomeHref = ({
+    categories = activeCategories,
+    purchased = activePurchased,
+    page = 1,
+  }: {
+    categories?: string[];
+    purchased?: boolean;
+    page?: number;
+  } = {}) => {
+    const params = new URLSearchParams();
+
+    for (const category of categories) {
+      params.append("category", category);
+    }
+
+    if (purchased) {
+      params.set("purchased", "1");
+    }
+
+    if (page > 1) {
+      params.set("page", String(page));
+    }
+
+    const query = params.toString();
+
+    return query ? `/?${query}` : "/";
+  };
+
+  const getPageHref = (page: number) => buildHomeHref({ page });
 
   const activeFilterClass =
     "inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition border-stone-900 bg-stone-900 text-white dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950";
@@ -115,21 +188,28 @@ async function AuthContent({
         </header>
         <section
           className="mt-9 flex flex-wrap items-center gap-2"
-          aria-label="Filter by category"
+          aria-label="Filter wishes"
         >
           <Link
-            href="/"
-            className={activeCategory ? inactiveFilterClass : activeFilterClass}
+            href={buildHomeHref({ categories: [], purchased: false })}
+            className={
+              activeCategories.length === 0 && !activePurchased
+                ? activeFilterClass
+                : inactiveFilterClass
+            }
           >
             All items
           </Link>
           {mergedCategories.map((category) => {
-            const isActive = activeCategory === category.key;
+            const isActive = activeCategories.includes(category.key);
+            const nextCategories = isActive
+              ? activeCategories.filter((key) => key !== category.key)
+              : [...activeCategories, category.key];
 
             return (
               <Link
                 key={category.key}
-                href={`/?category=${encodeURIComponent(category.key)}`}
+                href={buildHomeHref({ categories: nextCategories })}
                 className={isActive ? activeFilterClass : inactiveFilterClass}
               >
                 <span
@@ -140,20 +220,37 @@ async function AuthContent({
               </Link>
             );
           })}
+          <Link
+            href={buildHomeHref({ purchased: !activePurchased })}
+            className={activePurchased ? activeFilterClass : inactiveFilterClass}
+          >
+            Purchased
+          </Link>
         </section>
         <section className="mt-7 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {filteredWishes.length === 0 ? (
+          {paginatedWishes.length === 0 ? (
             <div className="col-span-12 sm:col-span-6 lg:col-span-4 xl:col-span-3 2xl:col-span-2 p-8 text-center text-stone-500 dark:text-stone-400">
               <p>
-                {activeCategory
-                  ? "No wishes in this category yet."
-                  : "Add your first wish using the form above."}
+                {activeCategories.length > 0 && activePurchased
+                  ? "No purchased wishes match the selected categories."
+                  : activeCategories.length > 0
+                    ? "No wishes in the selected categories yet."
+                    : activePurchased
+                      ? "No purchased wishes yet."
+                      : "Add your first wish using the form above."}
               </p>
             </div>
           ) : (
-            filteredWishes.map((wish) => <WishCard key={wish.id} wish={wish} />)
+            paginatedWishes.map((wish) => (
+              <WishCard key={wish.id} wish={wish} />
+            ))
           )}
         </section>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          getPageHref={getPageHref}
+        />
       </main>
     </AppShell>
   );
@@ -162,7 +259,7 @@ async function AuthContent({
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<HomeSearchParams>;
 }) {
   return (
     <Suspense

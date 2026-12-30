@@ -2,7 +2,17 @@
 
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { WishCategory } from "@/types";
 import { del } from "@vercel/blob";
@@ -27,6 +37,21 @@ export type WishListItem = {
   status: "active" | "purchased" | "archived";
   author: WishAuthor;
   isOwner: boolean;
+};
+
+const WISHES_PAGE_SIZE = 9;
+
+export type WishPageResult = {
+  wishes: WishListItem[];
+  total: number;
+  page: number;
+  totalPages: number;
+};
+
+type GetWishesOptions = {
+  categories?: string[];
+  purchased?: boolean;
+  page?: number;
 };
 
 type WishStatus = "active" | "purchased" | "archived";
@@ -407,8 +432,91 @@ export async function editWish(
 // Get all wishes (own and shared)
 // -----------------------------------------------------------------------------
 
-export async function getWishes(): Promise<WishListItem[]> {
+export async function getWishes({
+  categories = [],
+  purchased = false,
+  page = 1,
+}: GetWishesOptions = {}): Promise<WishPageResult> {
   const userId = await requireUser();
+  const normalizedCategories = [
+    ...new Set(
+      categories
+        .map((category) => category.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  const requestedPage =
+    Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+
+  // Use EXISTS for sharing and category filters so a wish can never be
+  // duplicated by the joins, which keeps LIMIT/OFFSET pagination exact.
+  const accessCondition = or(
+    eq(schema.wishlists.ownerId, userId),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(schema.wishlistMembers)
+        .where(
+          and(
+            eq(schema.wishlistMembers.wishlistId, schema.wishlists.id),
+            eq(schema.wishlistMembers.userId, userId),
+          ),
+        ),
+    ),
+  );
+
+  const conditions: SQL[] = [];
+
+  if (accessCondition) {
+    conditions.push(accessCondition);
+  }
+
+  if (purchased) {
+    conditions.push(eq(schema.wishes.status, "purchased"));
+  }
+
+  if (normalizedCategories.length > 0) {
+    const categoryConditions = normalizedCategories.map((category) =>
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(schema.wishCategories)
+          .innerJoin(
+            schema.categories,
+            eq(schema.wishCategories.categoryId, schema.categories.id),
+          )
+          .where(
+            and(
+              eq(schema.wishCategories.wishId, schema.wishes.id),
+              eq(sql`lower(trim(${schema.categories.name}))`, category),
+            ),
+          ),
+      ),
+    );
+
+    // A wish matches if it belongs to any of the selected categories.
+    const categoryCondition = or(...categoryConditions);
+
+    if (categoryCondition) {
+      conditions.push(categoryCondition);
+    }
+  }
+
+  const where = and(...conditions);
+
+  const [totalRow] = await db
+    .select({ count: count() })
+    .from(schema.wishes)
+    .innerJoin(
+      schema.wishlists,
+      eq(schema.wishes.wishlistId, schema.wishlists.id),
+    )
+    .where(where);
+
+  const total = Number(totalRow?.count ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / WISHES_PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const offset = (currentPage - 1) * WISHES_PAGE_SIZE;
 
   const rows = await db
     .select({
@@ -423,32 +531,16 @@ export async function getWishes(): Promise<WishListItem[]> {
       eq(schema.wishes.wishlistId, schema.wishlists.id),
     )
     .innerJoin(schema.users, eq(schema.wishlists.ownerId, schema.users.id))
-    .leftJoin(
-      schema.wishlistMembers,
-      and(
-        eq(schema.wishlistMembers.wishlistId, schema.wishlists.id),
-        eq(schema.wishlistMembers.userId, userId),
-      ),
-    )
-    .where(
-      or(
-        eq(schema.wishlists.ownerId, userId),
-        eq(schema.wishlistMembers.userId, userId),
-      ),
-    )
-    .orderBy(desc(schema.wishes.createdAt));
+    .where(where)
+    .orderBy(desc(schema.wishes.createdAt), desc(schema.wishes.id))
+    .limit(WISHES_PAGE_SIZE)
+    .offset(offset);
 
-  const seen = new Set<string>();
-  const uniqueRows = rows.filter((row) => {
-    if (seen.has(row.wish.id)) return false;
-    seen.add(row.wish.id);
-    return true;
-  });
   const categoriesByWish = await getCategoriesByWishIds(
-    uniqueRows.map((row) => row.wish.id),
+    rows.map((row) => row.wish.id),
   );
 
-  return uniqueRows.map((row) =>
+  const wishes = rows.map((row) =>
     mapWish(
       row.wish,
       {
@@ -460,6 +552,13 @@ export async function getWishes(): Promise<WishListItem[]> {
       categoriesByWish.get(row.wish.id) ?? [],
     ),
   );
+
+  return {
+    wishes,
+    total,
+    page: currentPage,
+    totalPages,
+  };
 }
 
 // -----------------------------------------------------------------------------
