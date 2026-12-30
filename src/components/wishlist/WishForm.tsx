@@ -30,7 +30,16 @@ export function WishForm({ categories }: { categories: CategoryItem[] }) {
   const [selectedCategoryIds, setSelectedCategoryIds] = React.useState<
     string[]
   >([]);
+  const [photoFieldKey, setPhotoFieldKey] = React.useState(0);
   const uploadedUrlRef = React.useRef<string | null>(null);
+
+  const resetForm = React.useCallback(() => {
+    setForm({ title: "", description: "", price: "", productUrl: "" });
+    setImageUrl("");
+    setSelectedCategoryIds([]);
+    setError(null);
+    setPhotoFieldKey((key) => key + 1);
+  }, []);
 
   const cleanupPendingUpload = React.useCallback(() => {
     const pending = uploadedUrlRef.current;
@@ -47,6 +56,7 @@ export function WishForm({ categories }: { categories: CategoryItem[] }) {
 
   const cancelHandler = () => {
     cleanupPendingUpload();
+    resetForm();
     router.back();
   };
 
@@ -116,6 +126,8 @@ export function WishForm({ categories }: { categories: CategoryItem[] }) {
 
       // The uploaded photo is now saved with the wish; keep it.
       uploadedUrlRef.current = null;
+      // Clear state so the cached page shows an empty form next time.
+      resetForm();
       router.back();
     } catch (submitError) {
       setError(
@@ -228,6 +240,7 @@ export function WishForm({ categories }: { categories: CategoryItem[] }) {
           </div>
 
           <PhotoField
+            key={photoFieldKey}
             id="wish-photo"
             value={imageUrl}
             onChange={handlePhotoChange}
