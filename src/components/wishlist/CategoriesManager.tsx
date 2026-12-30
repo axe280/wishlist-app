@@ -208,14 +208,14 @@ export function CategoriesManager({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleSave(category.id)}
-                        className="rounded bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-700 disabled:opacity-50 dark:bg-amber-100 dark:text-stone-950"
+                        className="rounded bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-50 dark:bg-amber-100 dark:text-stone-950"
                       >
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded border border-stone-300 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+                        className="rounded border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
                       >
                         Cancel
                       </button>
@@ -235,7 +235,7 @@ export function CategoriesManager({
                       <button
                         type="button"
                         onClick={() => startEdit(category)}
-                        className="rounded border border-stone-300 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+                        className="rounded border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
                       >
                         Edit
                       </button>
@@ -243,7 +243,7 @@ export function CategoriesManager({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleDelete(category)}
-                        className="rounded border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-950 dark:text-red-300 dark:hover:bg-red-950/30"
+                        className="rounded border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-950 dark:text-red-300 dark:hover:bg-red-950/30"
                       >
                         Delete
                       </button>
