@@ -7,6 +7,7 @@ import {
   type WishListItem,
 } from "@/app/actions/wishes.actions";
 import { categoryChipClass } from "@/lib/categories";
+import { CheckIcon } from "@/components/ui/icons";
 
 interface WishCardProps {
   wish: WishListItem;
@@ -38,9 +39,12 @@ export function WishCard({ wish }: WishCardProps) {
     window.location.href = `/wishes/edit/${wish.id}`;
   };
 
+  const hasProductLink = Boolean(wish.productUrl);
+  const titleHref = hasProductLink ? wish.productUrl : `/wishes/${wish.id}`;
+
   return (
     <article
-      className={`group overflow-hidden rounded border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
+      className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition hover:-translate-y-0.5 hover:shadow-sm dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-stone-200 dark:bg-stone-800">
         {wish.image ? (
@@ -55,91 +59,107 @@ export function WishCard({ wish }: WishCardProps) {
             ⌑
           </div>
         )}
-        {isPurchased && (
-          <span className="absolute left-3 top-3 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
-            Purchased
-          </span>
-        )}
-        {wish.isOwner && (
-          <button
-            aria-label={
-              isPurchased
-                ? `Mark ${wish.title} as not purchased`
-                : `Mark ${wish.title} as purchased`
-            }
-            className={`absolute right-3 top-3 grid size-9 place-items-center rounded border text-base shadow-sm backdrop-blur transition ${isPurchased ? "border-emerald-600 bg-emerald-600 text-white" : "border-white/60 bg-white/85 text-stone-700 hover:bg-white"}`}
-            onClick={togglePurchased}
-          >
-            ✓
-          </button>
-        )}
-        {wish.isOwner && (
-          <button
-            className="absolute right-3 bottom-3 rounded bg-black px-2 py-1 text-xs size-9 text-white dark:bg-black dark:text-white hover:bg-black dark:hover:text-white transition"
-            onClick={handleDelete}
-            title="Delete wish"
-          >
-            ✕
-          </button>
-        )}
-        {!wish.isOwner && (
-          <span className="absolute left-3 bottom-3 rounded bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-white">
-            Shared
-          </span>
-        )}
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2
-            className={`font-semibold tracking-tight ${isPurchased ? "text-stone-500 line-through dark:text-stone-400" : ""}`}
-          >
-            <a className="hover:underline" href={`/wishes/${wish.id}`}>
-              {wish.title}
-            </a>
-          </h2>
-          <span className="shrink-0 text-sm font-semibold">{wish.price}</span>
-        </div>
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-stone-500 dark:text-stone-400">
-          {wish.description}
-        </p>
-        <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
-          Added by {wish.author.name || wish.author.email}
-          {wish.isOwner && " (you)"}
-        </p>
-        {wish.productUrl && (
-          <a
-            className="mt-1 inline-block text-xs font-medium text-stone-500 underline hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
-            href={wish.productUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Product link ↗
-          </a>
-        )}
-        <div className="mt-4 flex flex-wrap gap-1.5">
+
+        <div
+          className={`absolute left-3 top-3 flex flex-wrap gap-1.5 ${wish.isOwner ? "max-w-[calc(100%-4.25rem)]" : "max-w-[calc(100%-1.5rem)]"}`}
+        >
           {wish.categories.length ? (
             wish.categories.map((category) => (
               <span
-                className={`rounded px-2.5 py-1 text-xs font-medium ${categoryChipClass[category.color]}`}
+                className={`rounded px-2.5 py-1 text-xs font-medium ring-1 ring-black/5 ${categoryChipClass[category.color]}`}
                 key={category.id}
               >
                 {category.name}
               </span>
             ))
           ) : (
-            <span className="rounded bg-stone-100 px-2.5 py-1 text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+            <span className="rounded bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-500 ring-1 ring-black/5 dark:bg-stone-800 dark:text-stone-400">
               Uncategorized
             </span>
           )}
         </div>
+
+        {isPurchased && (
+          <span className="absolute bottom-3 right-3 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
+            Purchased
+          </span>
+        )}
+
+        <span className="absolute bottom-3 left-3 rounded bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-white">
+          {wish.isOwner ? "You" : wish.author.name || wish.author.email}
+        </span>
+
         {wish.isOwner && (
           <button
-            className="mt-3 w-full rounded bg-slate-300 px-3 py-2 text-sm text-black hover:bg-slate-400 dark:bg-slate-900 dark:text-white transition"
-            onClick={handleEdit}
-            title="Edit wish"
+            aria-label={`Delete ${wish.title}`}
+            className="absolute right-3 top-3 grid size-9 place-items-center rounded bg-black/80 text-base text-white backdrop-blur transition hover:bg-black"
+            onClick={handleDelete}
+            title="Delete wish"
+            type="button"
           >
-            Edit
+            ✕
           </button>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h2
+            className={`min-w-0 text-[15px] font-semibold leading-snug tracking-tight ${isPurchased ? "text-stone-500 line-through dark:text-stone-400" : "text-stone-900 dark:text-stone-100"}`}
+          >
+            <a
+              className="line-clamp-2 hover:underline"
+              href={titleHref}
+              rel={hasProductLink ? "noreferrer" : undefined}
+              target={hasProductLink ? "_blank" : undefined}
+            >
+              {wish.title}
+            </a>
+          </h2>
+          <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-sm font-semibold text-stone-800 dark:bg-stone-800 dark:text-stone-100">
+            {wish.price}
+          </span>
+        </div>
+
+        {wish.description && (
+          <p className="mt-2 line-clamp-2 text-sm leading-5 text-stone-500 dark:text-stone-400">
+            {wish.description}
+          </p>
+        )}
+
+        {wish.isOwner && (
+          <div className="mt-auto flex items-center gap-2 pt-4">
+            <button
+              className="flex-1 rounded-lg bg-stone-100 px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              onClick={handleEdit}
+              title="Edit wish"
+              type="button"
+            >
+              Edit
+            </button>
+            <button
+              aria-label={
+                isPurchased
+                  ? `Mark ${wish.title} as not purchased`
+                  : `Mark ${wish.title} as purchased`
+              }
+              aria-pressed={isPurchased}
+              className={`grid size-9 shrink-0 place-items-center rounded-lg transition ${
+                isPurchased
+                  ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                  : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              }`}
+              onClick={togglePurchased}
+              title={
+                isPurchased
+                  ? "Mark as not purchased"
+                  : "Mark as purchased"
+              }
+              type="button"
+            >
+              <CheckIcon className="size-4" />
+            </button>
+          </div>
         )}
       </div>
     </article>
