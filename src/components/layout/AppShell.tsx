@@ -106,15 +106,15 @@ function SidebarContent({
           Settings
         </button>
 
-        <div className="border-t border-stone-200 px-2 pt-5 dark:border-stone-800">
-          <div className="flex items-center gap-3">
+        <div className="border-t border-stone-200 pt-5 dark:border-stone-800 pl-2">
+          <div className="flex items-center gap-2">
             {user.image ? (
               <img
                 width="96"
                 height="96"
                 src={user.image}
                 alt=""
-                className="size-9 shrink-0 rounded-full object-cover ring-2 ring-stone-100 dark:ring-stone-800"
+                className="size-8 shrink-0 rounded-full object-cover ring-2 ring-stone-100 dark:ring-stone-800"
               />
             ) : (
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-stone-200 text-sm font-semibold text-stone-600 dark:bg-stone-700 dark:text-stone-200">
@@ -131,8 +131,8 @@ function SidebarContent({
                 </p>
               )}
             </div>
+            <div className="mb-auto">{signOutSlot}</div>
           </div>
-          <div className="mt-3 flex justify-end">{signOutSlot}</div>
         </div>
       </div>
     </>
@@ -249,7 +249,7 @@ export function AppShell({
       {children}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-stone-200 bg-white/95 px-2 py-2 backdrop-blur dark:border-stone-800 dark:bg-[#1d1b19]/95 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center justify-around border-t border-stone-200 bg-white/95 px-2 py-2 backdrop-blur dark:border-stone-800 dark:bg-[#1d1b19]/95 lg:hidden"
         aria-label="Mobile navigation"
       >
         <MobileNav
@@ -263,13 +263,17 @@ export function AppShell({
           label="Share"
           onClick={openShare}
         />
-        <Link
-          href="/wishes/new"
-          className="-mt-7 grid size-14 place-items-center rounded-2xl bg-stone-900 text-white shadow-lg shadow-stone-900/20 ring-4 ring-white transition hover:bg-stone-700 dark:bg-amber-100 dark:text-stone-950 dark:ring-[#161513] dark:hover:bg-amber-200"
-          aria-label="Add a wish"
-        >
-          <PlusIcon className="size-6" />
-        </Link>
+
+        <div>
+          <Link
+            href="/wishes/new"
+            className="-mt-4 grid size-14 place-items-center rounded-2xl bg-stone-900 text-white shadow-lg shadow-stone-900/20 ring-4 ring-white transition hover:bg-stone-700 dark:bg-amber-100 dark:text-stone-950 dark:ring-[#161513] dark:hover:bg-amber-200 absolute left-1/2 -translate-x-1/2 top-0"
+            aria-label="Add a wish"
+          >
+            <PlusIcon className="size-6" />
+          </Link>
+        </div>
+
         <MobileNav
           icon={<TagIcon className="size-5" />}
           label="Categories"

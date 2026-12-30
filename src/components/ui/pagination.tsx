@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 type PaginationProps = {
   currentPage: number;
@@ -62,13 +63,16 @@ export function Pagination({
       {currentPage > 1 ? (
         <Link
           href={getPageHref(currentPage - 1)}
-          className={`${baseClass} ${inactiveClass}`}
+          className={`${baseClass} ${inactiveClass} gap-1`}
         >
-          Previous
+          <ChevronLeftIcon className="h-4 w-4" />
         </Link>
       ) : (
-        <span className={`${baseClass} ${disabledClass}`} aria-disabled="true">
-          Previous
+        <span
+          className={`${baseClass} ${disabledClass} gap-1`}
+          aria-disabled="true"
+        >
+          <ChevronLeftIcon className="h-4 w-4" />
         </span>
       )}
 
@@ -97,13 +101,16 @@ export function Pagination({
       {currentPage < totalPages ? (
         <Link
           href={getPageHref(currentPage + 1)}
-          className={`${baseClass} ${inactiveClass}`}
+          className={`${baseClass} ${inactiveClass} gap-1`}
         >
-          Next
+          <ChevronRightIcon className="h-4 w-4" />
         </Link>
       ) : (
-        <span className={`${baseClass} ${disabledClass}`} aria-disabled="true">
-          Next
+        <span
+          className={`${baseClass} ${disabledClass} gap-1`}
+          aria-disabled="true"
+        >
+          <ChevronRightIcon className="h-4 w-4" />
         </span>
       )}
     </nav>

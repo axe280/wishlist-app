@@ -20,7 +20,7 @@ export function MobileNav({
   onClick,
 }: MobileNavProps) {
   const className = cn(
-    "flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-center text-[14px] leading-4 font-medium tracking-tight transition",
+    "flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-center text-[12px] leading-4 font-medium tracking-tight transition",
     active
       ? "text-stone-950 dark:text-amber-100"
       : "text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100",

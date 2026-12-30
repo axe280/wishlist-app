@@ -19,7 +19,7 @@ async function CategoriesContent() {
   const categories = await getCategories();
 
   return (
-    <main className="min-h-screen bg-stone-50 px-4 py-6 text-stone-900 sm:px-8 sm:py-10 dark:bg-[#161513] dark:text-stone-100">
+    <main className="min-h-screen bg-stone-100 px-4 py-6 text-stone-900 sm:px-8 sm:py-10 dark:bg-[#161513] dark:text-stone-100">
       <div className="mx-auto max-w-3xl">
         <Link
           className="inline-flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100"

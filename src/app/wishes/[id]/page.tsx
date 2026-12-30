@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { WishListItem } from "@/app/actions/wishes.actions";
-import { deleteWish } from "@/app/actions/wishes.actions";
+import { DeleteWishButton } from "@/components/wishlist/DeleteWishButton";
 import { categoryColorStyle } from "@/lib/categories";
 
 export const instant = false;
@@ -71,7 +71,7 @@ export default async function WishDetailPage({
   }
 
   return (
-    <main className="min-h-screen bg-stone-50 px-4 py-6 text-stone-900 sm:px-8 sm:py-10 dark:bg-[#161513] dark:text-stone-100">
+    <main className="min-h-screen bg-stone-100 px-4 py-6 text-stone-900 sm:px-8 sm:py-10 dark:bg-[#161513] dark:text-stone-100">
       <div className="mx-auto max-w-6xl">
         <Link
           className="inline-flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100"
@@ -109,16 +109,7 @@ export default async function WishDetailPage({
                 >
                   ✎ <span className="sr-only sm:not-sr-only">Edit</span>
                 </button>
-                <button
-                  aria-label="Delete wish"
-                  className="border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-950 dark:bg-[#1d1b19] dark:text-red-300 dark:hover:bg-red-950/30"
-                  onClick={() => {
-                    deleteWish(wish.id);
-                    window.location.href = "/";
-                  }}
-                >
-                  ⌫ <span className="sr-only sm:not-sr-only">Delete</span>
-                </button>
+                <DeleteWishButton wishId={wish.id} />
               </div>
             </div>
             <h1 className="mt-7 text-4xl font-semibold tracking-tight sm:text-5xl">

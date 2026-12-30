@@ -39,7 +39,7 @@ export type WishListItem = {
   isOwner: boolean;
 };
 
-const WISHES_PAGE_SIZE = 9;
+const WISHES_PAGE_SIZE = 8;
 
 export type WishPageResult = {
   wishes: WishListItem[];
@@ -222,10 +222,7 @@ async function getCategoriesByWishIds(wishIds: string[]) {
   return map;
 }
 
-async function getAccessibleCategoryIds(
-  userId: string,
-  categoryIds: string[],
-) {
+async function getAccessibleCategoryIds(userId: string, categoryIds: string[]) {
   if (categoryIds.length === 0) {
     return [];
   }

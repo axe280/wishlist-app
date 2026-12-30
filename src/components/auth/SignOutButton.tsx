@@ -1,5 +1,4 @@
 import { signOut } from "@/auth";
-import { LogOutIcon } from "@/components/ui/icons";
 
 export function SignOutButton() {
   return (
@@ -8,12 +7,12 @@ export function SignOutButton() {
         "use server";
         await signOut();
       }}
+      className="flex items-start pt-0.5"
     >
       <button
         type="submit"
-        className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+        className="inline-flex items-center gap-2 rounded-lg text-xs text-stone-500 hover:text-black transition   dark:text-stone-400 dark:text-white"
       >
-        <LogOutIcon className="size-4" />
         Sign out
       </button>
     </form>

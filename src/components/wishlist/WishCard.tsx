@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   editWish,
   deleteWish,
@@ -14,6 +15,7 @@ interface WishCardProps {
 }
 
 export function WishCard({ wish }: WishCardProps) {
+  const router = useRouter();
   const [isPurchased, setIsPurchased] = React.useState(wish.purchased);
 
   const togglePurchased = async () => {
@@ -36,7 +38,7 @@ export function WishCard({ wish }: WishCardProps) {
   };
 
   const handleEdit = () => {
-    window.location.href = `/wishes/edit/${wish.id}`;
+    router.push(`/wishes/edit/${wish.id}`);
   };
 
   const hasProductLink = Boolean(wish.productUrl);
@@ -46,7 +48,7 @@ export function WishCard({ wish }: WishCardProps) {
     <article
       className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition hover:-translate-y-0.5 hover:shadow-sm dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-emerald-200 dark:border-emerald-900" : "border-stone-200 dark:border-stone-800"}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-stone-200 dark:bg-stone-800">
+      <div className="relative aspect-[16/9] overflow-hidden bg-white dark:bg-white">
         {wish.image ? (
           <div
             aria-label={wish.title}
@@ -93,7 +95,7 @@ export function WishCard({ wish }: WishCardProps) {
         {wish.isOwner && (
           <button
             aria-label={`Delete ${wish.title}`}
-            className="absolute right-3 top-3 grid size-9 place-items-center rounded bg-black/80 text-base text-white backdrop-blur transition hover:bg-black"
+            className="absolute right-3 top-3 grid size-7 place-items-center rounded bg-red-700 text-base text-white transition hover:bg-black"
             onClick={handleDelete}
             title="Delete wish"
             type="button"
@@ -152,9 +154,7 @@ export function WishCard({ wish }: WishCardProps) {
               }`}
               onClick={togglePurchased}
               title={
-                isPurchased
-                  ? "Mark as not purchased"
-                  : "Mark as purchased"
+                isPurchased ? "Mark as not purchased" : "Mark as purchased"
               }
               type="button"
             >
