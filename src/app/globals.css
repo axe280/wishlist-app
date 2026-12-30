@@ -29,6 +29,20 @@ body {
   color: var(--foreground);
 }
 
+.category-chip {
+  background-color: color-mix(in srgb, var(--category-color) 14%, white);
+  color: color-mix(in srgb, var(--category-color) 70%, #1c1917);
+}
+
+.dark .category-chip {
+  background-color: color-mix(in srgb, var(--category-color) 24%, #1d1b19);
+  color: color-mix(in srgb, var(--category-color) 45%, white);
+}
+
+.category-dot {
+  background-color: var(--category-color);
+}
+
 @layer base {
   button, input, textarea { font: inherit; }
 }

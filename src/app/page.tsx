@@ -6,7 +6,7 @@ import {
   getCategories,
   type CategoryItem,
 } from "@/app/actions/categories.actions";
-import { categoryDotClass } from "@/lib/categories";
+import { categoryColorStyle } from "@/lib/categories";
 import type { CategoryColor } from "@/types";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -133,7 +133,8 @@ async function AuthContent({
                 className={isActive ? activeFilterClass : inactiveFilterClass}
               >
                 <span
-                  className={`inline-block size-2 rounded-full ${categoryDotClass[category.color]}`}
+                  className="category-dot inline-block size-2 rounded-full"
+                  style={categoryColorStyle(category.color)}
                 />
                 {category.name}
               </Link>

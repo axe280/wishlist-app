@@ -11,8 +11,10 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   CATEGORY_COLOR_OPTIONS,
-  categoryChipClass,
-  categoryDotClass,
+  DEFAULT_CATEGORY_COLOR,
+  categoryColorHex,
+  categoryColorStyle,
+  normalizeCategoryColor,
 } from "@/lib/categories";
 import type { CategoryColor } from "@/types";
 
@@ -23,22 +25,80 @@ function ColorPicker({
   value: CategoryColor;
   onChange: (color: CategoryColor) => void;
 }) {
+  const isPreset = CATEGORY_COLOR_OPTIONS.some(
+    (option) => option.value === value,
+  );
+  const customHex = isPreset ? "#8b5cf6" : categoryColorHex(value);
+  const [hexDraft, setHexDraft] = React.useState<string | null>(null);
+
   return (
-    <div className="flex items-center gap-2">
-      {CATEGORY_COLOR_OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-label={option.label}
-          title={option.label}
-          onClick={() => onChange(option.value)}
-          className={`size-7 rounded-full border-2 transition ${option.swatch} ${
-            value === option.value
-              ? "border-stone-900 dark:border-amber-100"
-              : "border-transparent opacity-70 hover:opacity-100"
-          }`}
+    <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="radiogroup"
+        aria-label="Category color"
+      >
+        {CATEGORY_COLOR_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={value === option.value}
+            aria-label={option.label}
+            title={option.label}
+            onClick={() => {
+              setHexDraft(null);
+              onChange(option.value);
+            }}
+            className={`size-6 rounded-full border-2 transition ${
+              value === option.value
+                ? "scale-110 border-stone-900 dark:border-amber-100"
+                : "border-transparent opacity-75 hover:opacity-100"
+            }`}
+            style={{ backgroundColor: option.hex }}
+          />
+        ))}
+      </div>
+
+      <div
+        className={`flex items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-2 transition ${
+          isPreset
+            ? "border-stone-200 dark:border-stone-700"
+            : "border-stone-900 dark:border-amber-100"
+        }`}
+      >
+        <input
+          type="color"
+          aria-label="Custom color"
+          title="Pick a custom color"
+          value={customHex}
+          onChange={(event) => {
+            setHexDraft(null);
+            onChange(event.target.value);
+          }}
+          className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0"
         />
-      ))}
+        <input
+          type="text"
+          aria-label="Custom hex color"
+          value={(hexDraft ?? customHex).toUpperCase()}
+          onChange={(event) => {
+            const next = event.target.value.startsWith("#")
+              ? event.target.value
+              : `#${event.target.value}`;
+            setHexDraft(next);
+            const normalized = normalizeCategoryColor(next);
+
+            if (normalized?.startsWith("#")) {
+              onChange(normalized);
+            }
+          }}
+          onBlur={() => setHexDraft(null)}
+          maxLength={7}
+          spellCheck={false}
+          className="w-16 bg-transparent font-mono text-xs text-stone-600 outline-none dark:text-stone-300"
+        />
+      </div>
     </div>
   );
 }
@@ -53,10 +113,12 @@ export function CategoriesManager({
   const sharedCategories = categories.filter((category) => !category.isOwner);
 
   const [newName, setNewName] = React.useState("");
-  const [newColor, setNewColor] = React.useState<CategoryColor>("violet");
+  const [newColor, setNewColor] =
+    React.useState<CategoryColor>(DEFAULT_CATEGORY_COLOR);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
-  const [editColor, setEditColor] = React.useState<CategoryColor>("violet");
+  const [editColor, setEditColor] =
+    React.useState<CategoryColor>(DEFAULT_CATEGORY_COLOR);
   const [error, setError] = React.useState<string | null>(null);
   const [isPending, setIsPending] = React.useState(false);
 
@@ -74,7 +136,7 @@ export function CategoriesManager({
       }
 
       setNewName("");
-      setNewColor("violet");
+      setNewColor(DEFAULT_CATEGORY_COLOR);
       router.refresh();
     } catch (err) {
       setError(
@@ -224,11 +286,10 @@ export function CategoriesManager({
                 ) : (
                   <>
                     <span
-                      className={`inline-flex items-center gap-2 rounded px-2.5 py-1 text-sm font-medium ${categoryChipClass[category.color]}`}
+                      className="category-chip inline-flex items-center gap-2 rounded px-2.5 py-1 text-sm font-medium"
+                      style={categoryColorStyle(category.color)}
                     >
-                      <span
-                        className={`size-2 rounded-full ${categoryDotClass[category.color]}`}
-                      />
+                      <span className="category-dot size-2 rounded-full" />
                       {category.name}
                     </span>
                     <div className="flex gap-2">
@@ -276,11 +337,10 @@ export function CategoriesManager({
                 className="flex flex-wrap items-center justify-between gap-3 rounded border border-stone-200 px-3 py-2 dark:border-stone-800"
               >
                 <span
-                  className={`inline-flex items-center gap-2 rounded px-2.5 py-1 text-sm font-medium ${categoryChipClass[category.color]}`}
+                  className="category-chip inline-flex items-center gap-2 rounded px-2.5 py-1 text-sm font-medium"
+                  style={categoryColorStyle(category.color)}
                 >
-                  <span
-                    className={`size-2 rounded-full ${categoryDotClass[category.color]}`}
-                  />
+                  <span className="category-dot size-2 rounded-full" />
                   {category.name}
                 </span>
                 <span className="text-xs text-stone-500 dark:text-stone-400">

@@ -13,13 +13,6 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-export const categoryColor = pgEnum("category_color", [
-  "violet",
-  "sky",
-  "rose",
-  "amber",
-  "emerald",
-]);
 export const wishStatus = pgEnum("wish_status", [
   "active",
   "purchased",
@@ -69,7 +62,7 @@ export const categories = pgTable(
       .notNull()
       .references(() => wishlists.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 80 }).notNull(),
-    color: categoryColor("color").notNull().default("violet"),
+    color: varchar("color", { length: 32 }).notNull().default("violet"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

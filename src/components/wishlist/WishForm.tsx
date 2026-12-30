@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { WishCategory } from "@/types";
-import { categoryDotClass } from "@/lib/categories";
+import { categoryColorStyle } from "@/lib/categories";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PhotoField } from "@/components/wishlist/PhotoField";
@@ -292,7 +292,8 @@ export function WishForm({ categories }: { categories: WishCategory[] }) {
                       onClick={() => handleCategoryToggle(category.id)}
                     >
                       <span
-                        className={`size-2 rounded-full ${categoryDotClass[category.color]}`}
+                        className="category-dot size-2 rounded-full"
+                        style={categoryColorStyle(category.color)}
                       />
                       {category.name}
                     </button>

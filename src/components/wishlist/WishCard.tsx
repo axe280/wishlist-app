@@ -6,7 +6,7 @@ import {
   deleteWish,
   type WishListItem,
 } from "@/app/actions/wishes.actions";
-import { categoryChipClass } from "@/lib/categories";
+import { categoryColorStyle } from "@/lib/categories";
 import { CheckIcon } from "@/components/ui/icons";
 
 interface WishCardProps {
@@ -66,8 +66,9 @@ export function WishCard({ wish }: WishCardProps) {
           {wish.categories.length ? (
             wish.categories.map((category) => (
               <span
-                className={`rounded px-2.5 py-1 text-xs font-medium ring-1 ring-black/5 ${categoryChipClass[category.color]}`}
+                className="category-chip rounded px-2.5 py-1 text-xs font-medium ring-1 ring-black/5"
                 key={category.id}
+                style={categoryColorStyle(category.color)}
               >
                 {category.name}
               </span>

@@ -6,8 +6,8 @@ import { and, asc, eq, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { connection } from "next/server";
-import { isCategoryColor } from "@/lib/categories";
-import type { WishCategory } from "@/types";
+import { normalizeCategoryColor } from "@/lib/categories";
+import type { CategoryColor, WishCategory } from "@/types";
 
 export type CategoryItem = WishCategory & {
   wishlistId: string;
@@ -40,7 +40,7 @@ async function getUserWishlist(userId: string) {
 }
 
 type ValidationResult =
-  | { ok: true; name: string; color: "violet" | "sky" | "rose" | "amber" | "emerald" }
+  | { ok: true; name: string; color: CategoryColor }
   | { ok: false; error: string };
 
 function validateInput(name: string, color: string): ValidationResult {
@@ -54,11 +54,13 @@ function validateInput(name: string, color: string): ValidationResult {
     return { ok: false, error: "Category name must be 80 characters or less" };
   }
 
-  if (!isCategoryColor(color)) {
+  const normalizedColor = normalizeCategoryColor(color);
+
+  if (!normalizedColor) {
     return { ok: false, error: "Invalid category color" };
   }
 
-  return { ok: true, name: trimmedName, color };
+  return { ok: true, name: trimmedName, color: normalizedColor };
 }
 
 // All categories visible to the user: their own plus shared wishlists.

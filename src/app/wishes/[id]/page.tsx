@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import type { WishListItem } from "@/app/actions/wishes.actions";
 import { deleteWish } from "@/app/actions/wishes.actions";
-import { categoryChipClass } from "@/lib/categories";
+import { categoryColorStyle } from "@/lib/categories";
 
 export const instant = false;
 
@@ -128,8 +128,9 @@ export default async function WishDetailPage({
             <div className="mt-6 flex flex-wrap gap-2">
               {wish.categories.map((category) => (
                 <span
-                  className={`px-2.5 py-1 text-xs font-medium ${categoryChipClass[category.color]}`}
+                  className="category-chip px-2.5 py-1 text-xs font-medium"
                   key={category.id}
+                  style={categoryColorStyle(category.color)}
                 >
                   {category.name}
                 </span>

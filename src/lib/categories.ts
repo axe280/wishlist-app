@@ -1,35 +1,72 @@
+import type { CSSProperties } from "react";
 import type { CategoryColor } from "@/types";
 
-export const CATEGORY_COLOR_OPTIONS: {
-  value: CategoryColor;
-  label: string;
-  swatch: string;
-}[] = [
-  { value: "violet", label: "Violet", swatch: "bg-violet-500" },
-  { value: "sky", label: "Sky", swatch: "bg-sky-500" },
-  { value: "rose", label: "Rose", swatch: "bg-rose-500" },
-  { value: "amber", label: "Amber", swatch: "bg-amber-500" },
-  { value: "emerald", label: "Emerald", swatch: "bg-emerald-500" },
-];
+export const DEFAULT_CATEGORY_COLOR = "violet";
 
-export const categoryChipClass: Record<CategoryColor, string> = {
-  violet:
-    "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-200",
-  sky: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-200",
-  rose: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-200",
-  amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  emerald:
-    "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200",
-};
+export const CATEGORY_COLOR_OPTIONS = [
+  { value: "red", label: "Red", hex: "#ef4444" },
+  { value: "orange", label: "Orange", hex: "#f97316" },
+  { value: "amber", label: "Amber", hex: "#f59e0b" },
+  { value: "yellow", label: "Yellow", hex: "#eab308" },
+  { value: "lime", label: "Lime", hex: "#84cc16" },
+  { value: "green", label: "Green", hex: "#22c55e" },
+  { value: "emerald", label: "Emerald", hex: "#10b981" },
+  { value: "teal", label: "Teal", hex: "#14b8a6" },
+  { value: "cyan", label: "Cyan", hex: "#06b6d4" },
+  { value: "sky", label: "Sky", hex: "#0ea5e9" },
+  { value: "blue", label: "Blue", hex: "#3b82f6" },
+  { value: "indigo", label: "Indigo", hex: "#6366f1" },
+  { value: "violet", label: "Violet", hex: "#8b5cf6" },
+  { value: "purple", label: "Purple", hex: "#a855f7" },
+  { value: "fuchsia", label: "Fuchsia", hex: "#d946ef" },
+  { value: "pink", label: "Pink", hex: "#ec4899" },
+  { value: "rose", label: "Rose", hex: "#f43f5e" },
+  { value: "stone", label: "Stone", hex: "#78716c" },
+] as const;
 
-export const categoryDotClass: Record<CategoryColor, string> = {
-  violet: "bg-violet-500",
-  sky: "bg-sky-500",
-  rose: "bg-rose-500",
-  amber: "bg-amber-500",
-  emerald: "bg-emerald-500",
-};
+export type PresetCategoryColor = (typeof CATEGORY_COLOR_OPTIONS)[number]["value"];
 
-export function isCategoryColor(value: string): value is CategoryColor {
-  return CATEGORY_COLOR_OPTIONS.some((option) => option.value === value);
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const SHORT_HEX_COLOR_PATTERN = /^#[0-9a-f]{3}$/i;
+
+const presetColors = new Map<string, string>(
+  CATEGORY_COLOR_OPTIONS.map((option) => [option.value, option.hex]),
+);
+
+export function normalizeCategoryColor(value: string): string | null {
+  const trimmed = value.trim().toLowerCase();
+
+  if (presetColors.has(trimmed)) {
+    return trimmed;
+  }
+
+  if (HEX_COLOR_PATTERN.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (SHORT_HEX_COLOR_PATTERN.test(trimmed)) {
+    return `#${trimmed
+      .slice(1)
+      .split("")
+      .map((char) => char + char)
+      .join("")}`;
+  }
+
+  return null;
+}
+
+export function categoryColorHex(color: CategoryColor): string {
+  const preset = presetColors.get(color);
+
+  if (preset) {
+    return preset;
+  }
+
+  const normalized = normalizeCategoryColor(color);
+
+  return normalized?.startsWith("#") ? normalized : "#8b5cf6";
+}
+
+export function categoryColorStyle(color: CategoryColor): CSSProperties {
+  return { "--category-color": categoryColorHex(color) } as CSSProperties;
 }
