@@ -117,20 +117,47 @@ function validateProductUrl(url: string) {
 }
 
 function parsePrice(price: string) {
-  const amount = price ? parseInt(price.replace(/[^0-9]/g, "")) || 0 : 0;
+  const trimmed = price.trim();
 
   // Support explicit currency symbols.
-  const currencyMatch = price.match(/€|\\$|£/);
+  const currency = trimmed.includes("€")
+    ? "EUR"
+    : trimmed.includes("$")
+      ? "USD"
+      : trimmed.includes("£")
+        ? "GBP"
+        : "EUR";
 
-  const currency = currencyMatch
-    ? currencyMatch[0] === "€"
-      ? "EUR"
-      : currencyMatch[0] === "$"
-        ? "USD"
-        : "GBP"
-    : "EUR";
+  let numeric = trimmed.replace(/[^0-9.,]/g, "");
+  const lastComma = numeric.lastIndexOf(",");
+  const lastDot = numeric.lastIndexOf(".");
 
-  return { amount, currency };
+  if (lastComma !== -1 && lastDot !== -1) {
+    // Whichever separator comes last is the decimal separator.
+    numeric =
+      lastComma > lastDot
+        ? numeric.replace(/\./g, "").replace(",", ".")
+        : numeric.replace(/,/g, "");
+  } else if (lastComma !== -1) {
+    const decimals = numeric.length - lastComma - 1;
+
+    numeric =
+      decimals > 0 && decimals <= 2
+        ? numeric.replace(",", ".")
+        : numeric.replace(/,/g, "");
+  } else if (lastDot !== -1 && numeric.indexOf(".") !== lastDot) {
+    // Multiple dots with no comma: treat them as thousands separators.
+    numeric = numeric.replace(/\./g, "");
+  }
+
+  const value = Number.parseFloat(numeric);
+
+  if (!Number.isFinite(value) || value < 0) {
+    return { amount: 0, currency };
+  }
+
+  // Store money as integer minor units (e.g. 44.99 EUR -> 4499).
+  return { amount: Math.round(value * 100), currency };
 }
 
 function formatPrice(currency: string, amount: number | null) {
@@ -140,7 +167,7 @@ function formatPrice(currency: string, amount: number | null) {
     GBP: "£",
   };
 
-  return `${symbols[currency] ?? currency}${amount ?? 0}`;
+  return `${symbols[currency] ?? currency}${((amount ?? 0) / 100).toFixed(2)}`;
 }
 
 function mapWish(
