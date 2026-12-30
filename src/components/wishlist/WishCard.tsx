@@ -38,7 +38,7 @@ export function WishCard({ wish }: WishCardProps) {
     <article
       className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition hover:-translate-y-0.5 hover:shadow-sm dark:bg-[#1d1b19] ${wish.purchased || isPurchased ? "border-stone-200 dark:border-stone-500" : "border-stone-200 dark:border-stone-800"}`}
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-white dark:bg-stone-900 pt-3">
+      <div className="relative aspect-[16/9] overflow-hidden bg-white dark:bg-stone-900 pt-3 px-4">
         {wish.image ? (
           <div
             aria-label={wish.title}
