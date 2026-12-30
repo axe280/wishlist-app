@@ -22,6 +22,7 @@ export type WishListItem = {
   price: string;
   categories: Category[];
   image: string;
+  productUrl: string;
   purchased: boolean;
   status: "active" | "purchased" | "archived";
   author: WishAuthor;
@@ -36,6 +37,7 @@ type WishInput = {
   price: string;
   categories: string[];
   image: string;
+  productUrl: string;
   status?: WishStatus;
 };
 
@@ -72,6 +74,20 @@ function validateImage(image: string) {
     }
   } catch {
     throw new Error("Invalid image URL provided");
+  }
+}
+
+function validateProductUrl(url: string) {
+  if (!url) return;
+
+  try {
+    const parsed = new URL(url);
+
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error();
+    }
+  } catch {
+    throw new Error("Invalid product link provided");
   }
 }
 
@@ -114,6 +130,7 @@ function mapWish(
     price: formatPrice(wish.currency, wish.priceAmount),
     categories: [],
     image: wish.imageUrl ?? "",
+    productUrl: wish.productUrl ?? "",
     purchased: wish.status === "purchased",
     status: wish.status,
     author,
@@ -167,6 +184,7 @@ export async function addWish(data: WishInput) {
   const userId = await requireUser();
 
   validateImage(data.image);
+  validateProductUrl(data.productUrl);
 
   const wishlistId = await getOrCreateWishlist(userId);
 
@@ -182,7 +200,7 @@ export async function addWish(data: WishInput) {
     priceAmount: amount,
     currency,
     imageUrl: data.image || null,
-    productUrl: data.image || null,
+    productUrl: data.productUrl || null,
     status: data.status ?? "active",
   });
 
@@ -265,6 +283,7 @@ export async function editWish(
   const userId = await requireUser();
 
   validateImage(data.image);
+  validateProductUrl(data.productUrl);
 
   const wishlist = await getUserWishlist(userId);
 
@@ -283,7 +302,7 @@ export async function editWish(
       priceAmount: amount,
       currency,
       imageUrl: data.image || null,
-      productUrl: data.image || null,
+      productUrl: data.productUrl || null,
       status: data.status,
       updatedAt: new Date(),
     })

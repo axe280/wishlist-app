@@ -18,6 +18,7 @@ export function WishForm() {
     price: "",
     categories: [] as Category[],
     image: "",
+    productUrl: "",
   });
   const [imageUrl, setImageUrl] = React.useState("");
   const [isUploading, setIsUploading] = React.useState(false);
@@ -102,6 +103,7 @@ export function WishForm() {
       price: "",
       categories: [] as Category[],
       image: "",
+      productUrl: "",
     });
     setImageUrl("");
     setSelectedCategories([]);
@@ -115,6 +117,7 @@ export function WishForm() {
         price: updatedForm.price,
         categories: updatedForm.categories,
         image: updatedForm.image,
+        productUrl: updatedForm.productUrl,
         status: "active",
       });
     } catch (error) {
@@ -171,6 +174,17 @@ export function WishForm() {
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 placeholder="$0"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Product link</label>
+              <Input
+                type="url"
+                value={form.productUrl}
+                onChange={(e) =>
+                  setForm({ ...form, productUrl: e.target.value })
+                }
+                placeholder="https://example.com/product"
               />
             </div>
             <label className="block text-sm font-medium">

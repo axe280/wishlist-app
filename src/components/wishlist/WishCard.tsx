@@ -22,6 +22,7 @@ export function WishCard({ wish }: WishCardProps) {
       price: wish.price,
       categories: wish.categories,
       image: wish.image,
+      productUrl: wish.productUrl,
       status: isPurchased ? "active" : "purchased",
     });
   };
@@ -44,7 +45,7 @@ export function WishCard({ wish }: WishCardProps) {
         {wish.image ? (
           <div
             aria-label={wish.title}
-            className={`size-full bg-cover bg-center transition duration-500 group-hover:scale-[1.03] ${isPurchased ? "opacity-45 grayscale" : ""}`}
+            className={`size-full bg-contain bg-no-repeat bg-center transition duration-500 group-hover:scale-[1.03] ${isPurchased ? "opacity-45 grayscale" : ""}`}
             role="img"
             style={{ backgroundImage: `url(${wish.image})` }}
           />
@@ -73,7 +74,7 @@ export function WishCard({ wish }: WishCardProps) {
         )}
         {wish.isOwner && (
           <button
-            className="absolute right-3 bottom-3 rounded bg-red-100 px-2 py-1 text-xs text-red-800 dark:bg-red-900 dark:text-red-200 hover:bg-red-200 dark:hover:text-red-900 transition"
+            className="absolute right-3 bottom-3 rounded bg-black px-2 py-1 text-xs size-9 text-white dark:bg-black dark:text-white hover:bg-black dark:hover:text-white transition"
             onClick={handleDelete}
             title="Delete wish"
           >
@@ -104,6 +105,16 @@ export function WishCard({ wish }: WishCardProps) {
           Added by {wish.author.name || wish.author.email}
           {wish.isOwner && " (you)"}
         </p>
+        {wish.productUrl && (
+          <a
+            className="mt-1 inline-block text-xs font-medium text-stone-500 underline hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+            href={wish.productUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Product link ↗
+          </a>
+        )}
         <div className="mt-4 flex flex-wrap gap-1.5">
           {wish.categories.length ? (
             wish.categories.map((category) => (
@@ -129,7 +140,7 @@ export function WishCard({ wish }: WishCardProps) {
         </div>
         {wish.isOwner && (
           <button
-            className="mt-3 w-full rounded bg-amber-100 px-3 py-2 text-sm text-amber-800 hover:bg-amber-200 dark:bg-amber-900 dark:text-amber-100 transition"
+            className="mt-3 w-full rounded bg-slate-300 px-3 py-2 text-sm text-black hover:bg-slate-400 dark:bg-slate-900 dark:text-white transition"
             onClick={handleEdit}
             title="Edit wish"
           >

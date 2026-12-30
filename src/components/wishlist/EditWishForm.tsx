@@ -18,6 +18,7 @@ export function EditWishForm({ initialData }: { initialData?: WishListItem }) {
     price: initialData?.price ?? "",
     categories: initialData?.categories ?? [],
     image: initialData?.image ?? "",
+    productUrl: initialData?.productUrl ?? "",
   });
 
   const [imageUrl, setImageUrl] = React.useState("");
@@ -25,7 +26,7 @@ export function EditWishForm({ initialData }: { initialData?: WishListItem }) {
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [selectedCategories, setSelectedCategories] = React.useState<
     Category[]
-  >([]);
+  >(initialData?.categories ?? []);
 
   const categories: Category[] = ["Me", "Children", "Wife"];
 
@@ -105,7 +106,8 @@ export function EditWishForm({ initialData }: { initialData?: WishListItem }) {
         price: updatedForm.price,
         categories: updatedForm.categories,
         image: updatedForm.image,
-        status: "active",
+        productUrl: updatedForm.productUrl,
+        status: initialData?.status ?? "active",
       });
     } catch (error) {
       setUploadError(
@@ -139,10 +141,10 @@ export function EditWishForm({ initialData }: { initialData?: WishListItem }) {
         <div className="flex items-start justify-between gap-5">
           <div>
             <p className="text-sm font-medium text-stone-500">
-              New wishlist item
+              Edit wishlist item
             </p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-              Add a wish
+              Edit wish
             </h2>
           </div>
         </div>
@@ -163,6 +165,17 @@ export function EditWishForm({ initialData }: { initialData?: WishListItem }) {
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 placeholder="$0"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Product link</label>
+              <Input
+                type="url"
+                value={form.productUrl}
+                onChange={(e) =>
+                  setForm({ ...form, productUrl: e.target.value })
+                }
+                placeholder="https://example.com/product"
               />
             </div>
             <label className="block text-sm font-medium">
