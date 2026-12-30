@@ -322,7 +322,8 @@ export function CategoriesManager({
           Shared categories
         </h2>
         <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-          Categories from wishlists shared with you. These are view only.
+          Categories from wishlists shared with you. You can assign them to
+          your own wishes; they stay view only here.
         </p>
 
         <div className="mt-4 space-y-2">

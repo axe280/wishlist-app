@@ -14,7 +14,7 @@ A mobile-first family wishlist web app. Each signed-in member keeps a private wi
 - **One wishlist per user**, created automatically on first use
 - **Wishes** — title, description, price (stored as integer minor units), currency (default `EUR`), product URL, single image, status (`active`, `purchased`, `archived`)
 - **Photo uploads** to Vercel Blob with client-side preview (`JPEG`, `PNG`, `WebP`, max 5 MB)
-- **Categories** — owner-managed, unique per wishlist, fixed color palette (`violet`, `sky`, `rose`, `amber`, `emerald`), many-to-many with wishes; deleting a category never deletes wishes
+- **Categories** — owner-managed, unique per wishlist, fixed color palette (`violet`, `sky`, `rose`, `amber`, `emerald`), many-to-many with wishes; deleting a category never deletes wishes; shared categories can be assigned to your own wishes while remaining view-only in category management
 - **Wish detail, edit, and delete** screens; purchased/archived wishes stay visible with a faded "ghost" treatment
 - **Category filtering** on the home grid, including a merged category view across shared lists
 - **Sharing** — owners can share their list view-only with other registered users and revoke access

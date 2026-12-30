@@ -110,29 +110,6 @@ export async function getCategories(): Promise<CategoryItem[]> {
   }));
 }
 
-// Only the user's own categories, for assigning to their wishes.
-export async function getMyCategories(): Promise<WishCategory[]> {
-  const userId = await requireUser();
-
-  const wishlist = await getUserWishlist(userId);
-
-  if (!wishlist) {
-    return [];
-  }
-
-  const rows = await db
-    .select({
-      id: schema.categories.id,
-      name: schema.categories.name,
-      color: schema.categories.color,
-    })
-    .from(schema.categories)
-    .where(eq(schema.categories.wishlistId, wishlist.id))
-    .orderBy(asc(schema.categories.name));
-
-  return rows;
-}
-
 export async function createCategory(input: {
   name: string;
   color: string;

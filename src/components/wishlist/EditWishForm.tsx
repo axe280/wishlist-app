@@ -1,16 +1,15 @@
 "use client";
 
 import * as React from "react";
-import type { WishCategory } from "@/types";
-import { categoryColorStyle } from "@/lib/categories";
+import type { CategoryItem } from "@/app/actions/categories.actions";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PhotoField } from "@/components/wishlist/PhotoField";
+import { CategoryPicker } from "@/components/wishlist/CategoryPicker";
 import { XIcon } from "@/components/ui/icons";
 import { editWish, type WishListItem } from "@/app/actions/wishes.actions";
 import { deleteUploadedImage } from "@/app/actions/image.actions";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 
 const textareaClass =
   "mt-1.5 min-h-24 w-full resize-y rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 shadow-sm transition-colors placeholder:text-stone-400 focus-visible:border-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/10 dark:border-stone-700 dark:bg-[#1d1b19] dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus-visible:border-amber-100 dark:focus-visible:ring-amber-100/20";
@@ -20,7 +19,7 @@ export function EditWishForm({
   categories,
 }: {
   initialData: WishListItem;
-  categories: WishCategory[];
+  categories: CategoryItem[];
 }) {
   const router = useRouter();
 
@@ -270,45 +269,11 @@ export function EditWishForm({
                 (optional, choose several)
               </span>
             </legend>
-            {categories.length === 0 ? (
-              <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
-                No categories yet.{" "}
-                <a
-                  className="font-medium underline underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100"
-                  href="/categories"
-                >
-                  Create one
-                </a>
-                .
-              </p>
-            ) : (
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {categories.map((category) => {
-                  const isSelected = selectedCategoryIds.includes(category.id);
-
-                  return (
-                    <button
-                      key={category.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400",
-                        isSelected
-                          ? "border-stone-900 bg-stone-900 text-white shadow-sm dark:border-amber-100 dark:bg-amber-100 dark:text-stone-950"
-                          : "border-stone-200 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50 dark:border-stone-700 dark:bg-transparent dark:text-stone-200 dark:hover:border-stone-500 dark:hover:bg-stone-800/60",
-                      )}
-                      onClick={() => handleCategoryToggle(category.id)}
-                    >
-                      <span
-                        className="category-dot size-2 rounded-full"
-                        style={categoryColorStyle(category.color)}
-                      />
-                      {category.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <CategoryPicker
+              categories={categories}
+              selectedCategoryIds={selectedCategoryIds}
+              onToggle={handleCategoryToggle}
+            />
           </fieldset>
         </div>
 

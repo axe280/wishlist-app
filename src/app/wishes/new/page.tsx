@@ -1,9 +1,9 @@
-import { getMyCategories } from "@/app/actions/categories.actions";
+import { getCategories } from "@/app/actions/categories.actions";
 import { WishForm } from "@/components/wishlist/WishForm";
 import { Suspense } from "react";
 
 async function NewWishContent() {
-  const categories = await getMyCategories();
+  const categories = await getCategories();
 
   return <WishForm categories={categories} />;
 }

@@ -195,7 +195,10 @@ async function getCategoriesByWishIds(wishIds: string[]) {
   return map;
 }
 
-async function getOwnedCategoryIds(wishlistId: string, categoryIds: string[]) {
+async function getAccessibleCategoryIds(
+  userId: string,
+  categoryIds: string[],
+) {
   if (categoryIds.length === 0) {
     return [];
   }
@@ -204,10 +207,27 @@ async function getOwnedCategoryIds(wishlistId: string, categoryIds: string[]) {
   const rows = await db
     .select({ id: schema.categories.id })
     .from(schema.categories)
+    .innerJoin(
+      schema.wishlists,
+      eq(schema.categories.wishlistId, schema.wishlists.id),
+    )
     .where(
       and(
-        eq(schema.categories.wishlistId, wishlistId),
         inArray(schema.categories.id, uniqueIds),
+        or(
+          eq(schema.wishlists.ownerId, userId),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(schema.wishlistMembers)
+              .where(
+                and(
+                  eq(schema.wishlistMembers.wishlistId, schema.wishlists.id),
+                  eq(schema.wishlistMembers.userId, userId),
+                ),
+              ),
+          ),
+        ),
       ),
     );
 
@@ -280,8 +300,8 @@ export async function addWish(data: WishInput) {
     status: data.status ?? "active",
   });
 
-  const categoryIds = await getOwnedCategoryIds(
-    wishlistId,
+  const categoryIds = await getAccessibleCategoryIds(
+    userId,
     data.categoryIds ?? [],
   );
 
@@ -405,8 +425,8 @@ export async function editWish(
     throw new Error("Wish not found");
   }
 
-  const categoryIds = await getOwnedCategoryIds(
-    wishlist.id,
+  const categoryIds = await getAccessibleCategoryIds(
+    userId,
     data.categoryIds ?? [],
   );
 

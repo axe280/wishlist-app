@@ -1,9 +1,6 @@
 import { WishCard } from "@/components/wishlist/WishCard";
 import { AppShell } from "@/components/layout/AppShell";
-import {
-  getWishes,
-  type WishPageResult,
-} from "@/app/actions/wishes.actions";
+import { getWishes, type WishPageResult } from "@/app/actions/wishes.actions";
 import { getWishlistSharing } from "@/app/actions/sharing.actions";
 import {
   getCategories,
@@ -172,7 +169,7 @@ async function AuthContent({
       sharedBy={sharing.sharedBy}
       signOutSlot={<SignOutButton />}
     >
-      <main className="mx-auto max-w-[1580px] px-4 pb-28 pt-6 sm:px-7 lg:ml-72 lg:px-10 lg:pb-10 lg:pt-10">
+      <main className="max-w-[1580px] px-4 pb-28 pt-6 sm:px-7 lg:ml-72 lg:px-10 lg:pb-10 lg:pt-10">
         <header className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="mb-2 text-sm font-medium text-stone-500 dark:text-stone-400">
@@ -222,7 +219,9 @@ async function AuthContent({
           })}
           <Link
             href={buildHomeHref({ purchased: !activePurchased })}
-            className={activePurchased ? activeFilterClass : inactiveFilterClass}
+            className={
+              activePurchased ? activeFilterClass : inactiveFilterClass
+            }
           >
             Purchased
           </Link>
